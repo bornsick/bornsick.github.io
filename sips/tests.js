@@ -46,4 +46,19 @@ ok("ties: 2 questions per sip", function () { assert.equal(C.tieSips({ per: 2, s
 ok("setup day starts now, nothing missed, smaller goal", function () {
   var c = Object.assign({}, cfg, { from: T("15:30") }), s = C.status(c, K, 0, T("15:30"));
   assert.equal(s.missed, 0); assert(s.ask > 0 && s.goal < 45); assert.equal(C.status(c, C.addDays(K, 1), 0, T("15:30") + 864e5).goal, 75); });
+var ties = [{ id: "gym", type: "count", name: "Gym", unit: "set", per: 1, sips: 1 }, { id: "study", type: "count", name: "Study", unit: "question", per: 2, sips: 1 }];
+var PT = "2026-03-10 08:00-11:00 study, 15:30-17:00 study, 17:00-17:30 study, 17:45-18:45 gym\njunk\n2026-03-11: 09:00-10:00 nap";
+ok("plan text: known habits only, junk ignored", function () {
+  var p = C.parsePlan(PT, ties); assert.deepEqual(Object.keys(p), [K]); assert.equal(p[K].length, 4); assert.equal(C.parsePlan("hello", ties), null); });
+ok("planned block: alert at start and end, silence inside", function () {
+  var c = Object.assign({}, cfg, { ties: ties, plan: C.parsePlan(PT, ties) }), p = C.plan(c, K, 0, T("07:00"), 0).filter(function (a) { return a.t < T("23:59"); });
+  var at = p.map(function (a) { return C.hm(a.t); });
+  assert(at.indexOf("08:00") >= 0 && at.indexOf("11:00") >= 0);
+  assert(!p.some(function (a) { return a.t > T("08:00") && a.t < T("11:00"); }));
+  assert.equal(at.indexOf("17:00"), -1); /* joined blocks */
+  assert.equal(new Set(p.map(function (a) { return a.id; })).size, p.length);
+  assert(/Study until 11:00/.test(p[0].title) && /1 sip every 2 questions/.test(p[0].body)); });
+ok("day with no plan keeps hourly alerts", function () {
+  var c = Object.assign({}, cfg, { ties: ties, plan: C.parsePlan(PT, ties) }), k2 = C.addDays(K, 1);
+  assert.equal(C.plan(c, k2, 0, C.at(k2, 300), 0).filter(function (a) { return a.t < C.at(k2, 1440); }).length, L.length); });
 console.log("ALL PASS " + n);

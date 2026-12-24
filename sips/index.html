@@ -38,7 +38,7 @@ button:active{transform:scale(.97)}
 .nav{display:flex;gap:6px}.nav button{min-height:44px;padding:0 13px;font-size:15px}
 .say{margin:8px 0 0;font-size:17px;font-weight:600}.say b{color:var(--misst)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--air);border-radius:14px;padding:6px 6px 6px 14px;font-size:15px}
-.bar button{background:var(--air);color:var(--ink);min-height:44px;flex:none}
+.nb{display:flex;gap:6px;flex:none}.bar button{background:var(--air);color:var(--ink);min-height:44px;flex:none}
 /* the bottle: hours printed at the level you should have reached by then */
 .vessel{flex:1;min-height:150px;position:relative;margin:4px 0 0 50px;background:var(--glass);border:3px solid var(--edge);border-top:0;border-radius:6px 6px 26px 26px}
 .in{position:absolute;inset:0;border-radius:0 0 23px 23px;overflow:hidden}
@@ -80,6 +80,7 @@ input,select,textarea{font-size:16px;color:var(--ink);background:var(--glass);bo
 ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
 ol li{counter-increment:s;background:var(--glass);border-radius:16px;padding:14px;display:grid;gap:10px}
 ol li button:not(.pri){background:var(--air)}
+ol.nn li>b::before{content:none!important}
 ol li>b::before{content:counter(s) ". "}
 code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;background:var(--air);border-radius:10px;padding:10px;user-select:all;-webkit-user-select:all}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mut)}
@@ -101,7 +102,7 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
     <div class="nav"><button data-open="week">Week</button><button data-open="set">Settings</button></div>
   </div>
   <p class="say" id="say" role="status" style="margin:0"></p>
-  <div class="bar" id="note" hidden><span id="notet"></span><button id="noteb"></button></div>
+  <div class="bar" id="note" hidden><span id="notet"></span><span class="nb"><button id="notex" hidden>No</button><button id="noteb"></button></span></div>
   <div class="vessel" id="vessel" role="img"></div>
   <div id="tiebox" style="display:grid;gap:8px"></div>
   <div class="act">
@@ -121,6 +122,7 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
 <dialog id="d-set"><div class="sh">
   <div class="hd"><h2>Settings</h2><button data-close>Done</button></div>
   <button class="dark" data-open="push" id="pushbtn"></button>
+  <button class="dark" data-open="link">Connect Hevy, schedule and Claude</button>
   <form class="f" id="cfg">
     <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
     <label>Alert every<select name="every"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1 h 30</option><option value="120">2 hours</option></select></label>
@@ -149,6 +151,17 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
   <p>Alert text and those taps pass through ntfy.sh. Anyone who knows the topic name can read them, so keep it to yourself.</p>
 </div></dialog>
 
+<dialog id="d-link"><div class="sh">
+  <div class="hd"><h2>Connections</h2><button data-close>Done</button></div>
+  <p>Set up alerts first. These all use them.</p>
+  <ol class="nn">
+    <li><b>Your schedule</b><p>One alert when a study or gym block starts, quiet during it, one when it ends.</p><p id="plst"></p><button id="plb">Paste schedule</button></li>
+    <li><b>Gym cue when you open Hevy</b><p>In Shortcuts: Automation, +, App, choose Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cue">Copy link</button></li>
+    <li><b>Finished workouts</b><p>Sips reads your set count and asks if you drank along.</p><p id="hvst" role="status"></p><button id="hvb">Connect</button></li>
+    <li><b>Claude project</b><p>Claude says when you're studying and reminds you as you answer questions.</p><button id="cl">Copy message for Claude</button></li>
+  </ol>
+</div></dialog>
+
 <dialog id="d-week"><div class="sh">
   <div class="hd"><h2>Last 7 days</h2><button data-close>Done</button></div>
   <div class="wk" id="wk"></div><p id="wks"></p><h3>Where your sips came from</h3><div id="srcs" style="display:grid;gap:8px"></div>
@@ -166,17 +179,17 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
 (function(){
 "use strict";
 var C=Core,KEY="sips1",$=function(i){return document.getElementById(i)},now=Date.now;
-var BUDGET=230; /* ntfy.sh allows 250 messages a day; leave room for "Drank" taps */
+var BUDGET=200; /* ntfy.sh allows 250 messages a day; leave room for "Drank" taps, gym cues and Claude */
 function rid(n){var a=new Uint8Array(n),s="";crypto.getRandomValues(a);a.forEach(function(x){s+="abcdefghijkmnpqrstuvwxyz23456789"[x&31]});return s}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
-var DEF={v:1,ready:false,days:{},run:null,
- cfg:{goal:3,sip:40,wake:"08:00",sleep:"23:00",every:60,glass:250,bottle:500,ties:[
+var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],hevy:{key:"",base:"https://api.hevyapp.com",seen:[],at:0,err:""},
+ cfg:{goal:3,sip:40,wake:"08:00",sleep:"23:00",every:60,plan:{},glass:250,bottle:500,ties:[
   {id:"gym",type:"count",name:"Gym",unit:"set",per:1,sips:1,quiet:90},
   {id:"study",type:"count",name:"Study",unit:"question",per:2,sips:1,quiet:60},
   {id:"wake",type:"once",name:"Woke up",sips:6},{id:"meal",type:"once",name:"Meal",sips:5},{id:"wc",type:"once",name:"Bathroom",sips:3},{id:"tea",type:"once",name:"Left the house",sips:4}]},
  push:{base:"https://ntfy.sh",topic:"",on:false,sent:{},day:"",spent:0,seen:[],err:"",held:0}};
 function load(txt){var s=JSON.parse(JSON.stringify(DEF)),o;try{o=JSON.parse(txt)}catch(e){}
- if(o&&o.v===1){for(var k in o)if(k!=="cfg"&&k!=="push")s[k]=o[k];Object.assign(s.cfg,o.cfg);Object.assign(s.push,o.push)}
+ if(o&&o.v===1){for(var k in o)if(k!=="cfg"&&k!=="push"&&k!=="hevy")s[k]=o[k];Object.assign(s.cfg,o.cfg);Object.assign(s.push,o.push);Object.assign(s.hevy,o.hevy)}
  if(!s.push.topic)s.push.topic="sips-"+rid(20);return s}
 var S=load(localStorage.getItem(KEY));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save on this phone. Free some storage and try again.")}}
@@ -212,15 +225,18 @@ function draw(){
  if(r&&(!t||C.key(r.start)!==k)){S.run=null;r=null;save()}
  if(r){b.innerHTML='<div class="run"><div><h2>'+esc(t.name)+": "+esc(plural(r.count,t.unit))+"</h2><p>"+rule(t)+(S.push.on?". Alerts paused until "+C.hm(r.last+t.quiet*60000):"")+'</p></div><button class="end" data-end>Finish</button><button class="go" data-tick>'+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button></div>"}
  else{var cs=S.cfg.ties.filter(function(x){return x.type==="count"}),os=S.cfg.ties.filter(function(x){return x.type==="once"});
-  b.innerHTML=(cs.length?'<div class="ties">'+cs.map(function(x){return'<button data-run="'+esc(x.id)+'">Start '+esc(x.name)+"<small>"+rule(x)+"</small></button>"}).join("")+"</div>":"")+
+  b.innerHTML=(cs.length?'<div class="ties">'+cs.map(function(x){return'<button data-run="'+esc(x.id)+'">Start '+esc(x.name)+"<small>"+(onPlan(x)||rule(x))+"</small></button>"}).join("")+"</div>":"")+
   (os.length?'<div class="once">'+os.map(function(x){return'<button data-once="'+esc(x.id)+'">'+esc(x.name)+"<b>+"+x.sips+"</b></button>"}).join("")+"</div>":"")}
  note();
 }
-function rule(t){return C.sips(t.sips)+" every "+(t.per===1?"":t.per+" ")+esc(t.unit)+(t.per===1?"":"s")}
+function rule(t){return esc(C.rule(t))}
+function onPlan(t){var b=C.blocks(S.cfg,today()).filter(function(b){return b.tie===t&&b.s<=now()&&b.e>now()})[0];return b?"Planned until "+C.hm(b.e):""}
 var ios=/iPhone|iPad/.test(navigator.userAgent),alone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
 function note(){var n=$("note"),b=$("noteb"),t=$("notet");
  if(ios&&!alone){n.hidden=false;t.textContent="Tap Share, then Add to Home Screen. The icon keeps its own data.";b.hidden=true;return}
- b.hidden=false;b.dataset.open="push";
+ var o=S.offers[0];$("notex").hidden=!o;b.hidden=false;
+ if(o){n.hidden=false;delete b.dataset.open;b.dataset.offer="1";t.textContent=o.text+" Drank "+C.sips(o.n)+"?";b.textContent="Add";return}
+ delete b.dataset.offer;b.dataset.open="push";
  if(!S.push.on&&waiting().length){n.hidden=false;t.textContent="Turning alerts off, "+waiting().length+" left";b.textContent="Alerts"}
  else if(!S.push.on){n.hidden=false;t.textContent="Alerts are off";b.textContent="Set up"}
  else if(S.push.err){n.hidden=false;t.textContent=S.push.err;b.textContent="Alerts"}
@@ -236,12 +252,33 @@ function post(o){spend();return fetch(S.push.base,{method:"POST",body:JSON.strin
 function chk(r){if(!r.ok)throw r.status===429?"limit":"net";return r}
 function drank(n){return[{action:"http",label:"Drank "+n,url:S.push.base+"/"+S.push.topic+"-log",method:"POST",body:String(n),clear:true}]}
 function pull(){ /* sips confirmed from inside a notification */
- return fetch(S.push.base+"/"+S.push.topic+"-log/json?poll=1&since=all",{cache:"no-store"}).then(chk).then(function(r){return r.text()}).then(function(x){
+ return fetch(S.push.base+"/"+S.push.topic+","+S.push.topic+"-log/json?poll=1&since=all",{cache:"no-store"}).then(chk).then(function(r){return r.text()}).then(function(x){
   var got=0;x.split("\n").forEach(function(l){var m;try{m=JSON.parse(l)}catch(e){return}
    if(m.event!=="message"||S.push.seen.indexOf(m.id)>=0)return;S.push.seen.push(m.id);
-   var n=parseInt(m.message,10);if(!(n>0&&n<=50))return;
-   var t=m.time*1000,k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:"alert"});got+=n});
-  S.push.seen=S.push.seen.slice(-300);save();if(got){draw();toast("+"+C.sips(got)+" from your alerts")}})}
+   var t=m.time*1000,x=String(m.message||"").trim(),w;
+   if(m.topic===S.push.topic){(m.tags||[]).forEach(function(g){if(g.indexOf("start_")===0)begin(g.slice(6),t)});return}
+   if(w=x.match(/^start (\S+)$/i)){begin(w[1].toLowerCase(),t);return}
+   if(w=x.match(/^stop (\S+)$/i)){if(S.run&&S.run.tie===w[1].toLowerCase()&&S.run.start<=t)stop(t);return}
+   if(/^plan\s/i.test(x)){setPlan(x.slice(4));return}
+   var n=/^\d+$/.test(x)?+x:0;if(!(n>0&&n<=50))return;
+   var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:"alert"});got+=n});
+  S.push.seen=S.push.seen.slice(-500);save();draw();if(got){toast("+"+C.sips(got)+" from your alerts")}})}
+/* a habit started somewhere else: Hevy was opened, or Claude said so */
+function begin(id,t){var x=tie(id);if(!x||x.type!=="count"||t<now()-3*36e5||t<(S.ended[id]||0)+36e5)return;
+ if(S.run&&S.run.tie===id)S.run.last=Math.max(S.run.last,t);else if(!S.run)S.run={tie:id,count:0,start:t,last:t}}
+function stop(t){if(S.run)S.ended[S.run.tie]=t||now();S.run=null}
+function setPlan(x){var p=C.parsePlan(x,S.cfg.ties);if(!p)return 0;Object.assign(S.cfg.plan,p);
+ Object.keys(S.cfg.plan).forEach(function(k){if(k<C.addDays(today(),-1))delete S.cfg.plan[k]});return Object.keys(p).length}
+/* finished workouts, straight from Hevy to this phone */
+function hevy(force){var H=S.hevy;if(!H.key||(!force&&now()-H.at<3e5))return Promise.resolve();H.at=now();
+ return fetch(H.base+"/v1/workouts?page=1&pageSize=5",{headers:{"api-key":H.key},cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){
+  H.err="";(j.workouts||[]).forEach(function(w){var s=Date.parse(w.start_time),e=Date.parse(w.end_time),g=tie("gym");
+   if(!g||!e||H.seen.indexOf(w.id)>=0||C.key(e)!==today())return;H.seen.push(w.id);
+   var sets=(w.exercises||[]).reduce(function(a,x){return a+(x.sets||[]).length},0);
+   var had=evs(today()).filter(function(v){return v.s==="gym"&&v.t>=s-6e5}).reduce(function(a,v){return a+v.n},0),n=C.tieSips(g,sets)-had;
+   if(S.run&&S.run.tie==="gym"&&S.run.start<e)stop(e);
+   if(n>0)S.offers.push({n:n,s:"gym",t:e,text:plural(sets,"set")+" in Hevy."})});
+  H.seen=H.seen.slice(-40)}).catch(function(x){H.err=x===401||x===403?"Hevy didn't accept that key.":"Couldn't reach Hevy from this phone."}).then(function(){save();draw();lstat()})}
 function sync(){
  if(!live())return Promise.resolve();
  if(busy){again=true;return Promise.resolve()}
@@ -255,7 +292,7 @@ function sync(){
    var o=ops.shift();if(!o||bad==="limit"||P.on!==was)return Promise.resolve();
    var id=o.w?o.w.id:o.id,p;
    if(o.w){P.sent[id]={t:o.t,sig:"?"};save(); /* noted before sending, so a lost reply can still be cancelled */
-    p=post({topic:P.topic,sequence_id:id,title:o.w.title,message:o.w.body,delay:String(Math.floor(o.t/1000)),actions:drank(o.w.ask)}).then(function(){P.sent[id].sig=o.w.sig})}
+    p=post({topic:P.topic,sequence_id:id,title:o.w.title,message:o.w.body,delay:String(Math.floor(o.t/1000)),actions:o.w.ask?drank(o.w.ask):[]}).then(function(){P.sent[id].sig=o.w.sig})}
    else{spend();p=fetch(P.base+"/"+P.topic+"/"+id+"/delete",{cache:"no-store",keepalive:true}).then(chk).then(function(){delete P.sent[id]})}
    return p.catch(function(e){bad=e==="limit"?"limit":"net"}).then(function(){save();return one()})}
   return Promise.all([one(),one(),one(),one()])
@@ -272,8 +309,29 @@ $("test").onclick=function(){post({topic:S.push.topic,title:"Sips is connected",
 $("copy").onclick=function(){copy(S.push.topic,"Topic copied")};
 function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
 
+/* ---- connections ---- */
+function cueUrl(id){var t=tie(id),b=S.push.base+"/"+S.push.topic;return b+"/publish?"+Object.entries({title:t.name+" time",message:"Take "+C.sips(t.sips)+" after every "+t.unit+".",tags:"start_"+id,sid:"cue-"+id,actions:"http, Drank "+t.sips+", "+b+"-log, body="+t.sips+", clear=true"}).map(function(e){return e[0]+"="+encodeURIComponent(e[1])}).join("&")}
+function claudeMsg(){var b=S.push.base,T=S.push.topic,s=tie("study")||{per:2,sips:1};return[
+"Connect my study time to Sips, my water app. It listens on ntfy. Save this in the project's memory and do it from now on without asking. The topic name is private, so don't share it.","",
+"1. When I start studying or answering questions with you, run once:",
+"curl -d 'start study' "+b+"/"+T+"-log","",
+"2. After every "+s.per*5+" questions I answer, send me an alert. The rule is "+C.rule(s)+", so that's "+s.sips*5+" sips:",
+"curl "+b+" -d '"+JSON.stringify({topic:T,title:s.per*5+" questions in",message:"Take "+s.sips*5+" sips before the next one.",actions:[{action:"http",label:"Drank "+s.sips*5,url:b+"/"+T+"-log",method:"POST",body:String(s.sips*5),clear:true}]})+"'","",
+"3. When I stop, run: curl -d 'stop study' "+b+"/"+T+"-log","",
+"4. Whenever my My Day schedule changes, send the next 7 days. Only study (vest) and gym blocks, one day per line:",
+"curl --data-binary $'plan\\n2027-01-04 08:00-11:00 study, 17:45-18:45 gym' "+b+"/"+T+"-log","",
+"At most 30 of these a day. If ntfy.sh is blocked, tell me to allow ntfy.sh in this environment's network settings."].join("\n")}
+function lstat(){var n=Object.keys(S.cfg.plan).filter(function(k){return k>=today()}).sort();
+ $("plst").textContent=n.length?"Blocks loaded through "+new Date(n[n.length-1]+"T12:00").toLocaleDateString("en",{day:"numeric",month:"short"})+".":"No schedule yet, so alerts come every "+S.cfg.every+" min.";
+ $("hvst").textContent=S.hevy.err||(S.hevy.key?"Connected. Checked when you open Sips.":"Needs Hevy Pro. Get a key at hevy.com, Settings, Developer.");
+ $("hvb").textContent=S.hevy.key?"Disconnect":"Connect"}
+$("plb").onclick=function(){var x=prompt("Paste your schedule");if(!x)return;var n=setPlan(x);if(n){changed();lstat()}toast(n?plural(n,"day")+" loaded":"No study or gym blocks found in that. Nothing changed.")};
+$("hvb").onclick=function(){if(S.hevy.key){S.hevy.key="";S.hevy.err="";save();lstat();return}var x=prompt("Paste your Hevy API key");if(!x||!x.trim())return;S.hevy.key=x.trim();hevy(true)};
+$("cue").onclick=function(){if(tie("gym"))copy(cueUrl("gym"),"Link copied");else toast("Add a Gym habit first.")};
+$("cl").onclick=function(){copy(claudeMsg(),"Copied. Paste it in your project.")};
+
 /* ---- sheets ---- */
-function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="week")fillWeek();$("d-"+n).showModal()}
+function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="link")lstat();if(n==="week")fillWeek();$("d-"+n).showModal()}
 function fill(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){if(f.elements[k])f.elements[k].value=S.cfg[k]})}
 function read(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){var e=f.elements[k];if(e&&e.value&&e.checkValidity())S.cfg[k]=k==="wake"||k==="sleep"?e.value:+e.value})}
 function sipt(){$("sipt").textContent="One sip counts as "+S.cfg.sip+" ml. To measure yours, empty your "+S.cfg.bottle+" ml bottle and count."}
@@ -284,7 +342,7 @@ function fillSet(){fill($("cfg"));pstat();sipt();
 $("cfg").oninput=function(){read(this);sipt();changed()};
 $("cal").onsubmit=function(e){e.preventDefault();S.cfg.sip=Math.min(150,Math.max(10,Math.round(S.cfg.bottle/ +this.elements.n.value)));this.reset();sipt();changed();toast("One sip is now "+S.cfg.sip+" ml")};
 $("ties").oninput=function(e){var i=e.target,t=S.cfg.ties[i.dataset.t],k=i.dataset.k;if(!t||!i.value.trim()||!i.checkValidity())return;t[k]=k==="per"||k==="sips"?Math.max(1,Math.round(+i.value)):i.value.trim();changed()};
-$("exp").onclick=function(){copy(JSON.stringify(S),"Backup copied. Paste it into Notes.")};
+$("exp").onclick=function(){copy(JSON.stringify(S,function(k,v){return k==="hevy"?undefined:v}),"Backup copied. Paste it into Notes.")};
 $("imp").onclick=function(){var x=prompt("Paste your backup. It replaces what's on this phone.");if(!x)return;var o;try{o=JSON.parse(x)}catch(e){}
  if(!o||o.v!==1||!o.cfg||!Array.isArray(o.cfg.ties)||!o.days){toast("That isn't a Sips backup. Nothing changed.");return}S=load(x);changed();fillSet();toast("Backup restored")};
 function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="";
@@ -295,13 +353,14 @@ function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="";
  $("srcs").innerHTML=ks.map(function(s){return'<div class="src"><span>'+esc(nm[s]||(tie(s)||{}).name||"Removed habit")+'</span><div><i style="width:'+src[s]/mx*100+'%"></i></div><span>'+src[s]+"</span></div>"}).join("")||"<p>Log a sip and it shows up here.</p>"}
 function endCalc(){var t=tie(S.run.tie),n=Math.max(0,+$("end").elements.n.value||0),x=Math.max(0,C.tieSips(t,n)-C.tieSips(t,S.run.count));$("endb").textContent=x?"Finish and add "+C.sips(x):"Finish";return{n:n,x:x}}
 $("end").oninput=endCalc;
-$("end").onsubmit=function(){var r=endCalc(),id=S.run.tie,nm=tie(id).name;S.run=null;if(r.x)add(r.x,id);else changed();if(!r.x)toast(nm+" finished")};
+$("end").onsubmit=function(){var r=endCalc(),id=S.run.tie,nm=tie(id).name;stop();if(r.x)add(r.x,id);else changed();if(!r.x)toast(nm+" finished")};
 $("first").onsubmit=function(){read(this);S.ready=true;S.cfg.from=now();changed()};
 $("d-first").oncancel=function(e){e.preventDefault()};
 
 document.addEventListener("click",function(e){
  if(e.target.tagName==="DIALOG"&&e.target.id!=="d-first"){e.target.close();return}
  var b=e.target.closest("button");if(!b)return;var d=b.dataset,t;
+ if(d.offer||b.id==="notex"){var of=S.offers.shift();if(of&&d.offer)add(of.n,of.s,of.t);else{save();draw()}return}
  if(d.open)open_(d.open);
  else if("close"in d)b.closest("dialog").close();
  else if(d.add)add(+d.add,"tap");
@@ -315,10 +374,10 @@ document.addEventListener("click",function(e){
  else if(d.new){S.cfg.ties.push(d.new==="count"?{id:rid(6),type:"count",name:"New session",unit:"round",per:1,sips:1,quiet:60}:{id:rid(6),type:"once",name:"New habit",sips:3});changed();fillSet()}
 });
 $("d-set").addEventListener("close",function(){queue(300)});
-document.addEventListener("visibilitychange",function(){if(document.hidden){if(live())sync()}else{draw();queue(300)}});
+document.addEventListener("visibilitychange",function(){if(document.hidden){if(live())sync()}else{draw();queue(300);hevy()}});
 addEventListener("online",function(){queue(300)});addEventListener("resize",draw);
 setInterval(draw,30000);
-save();draw();queue(300);
+save();draw();queue(300);hevy();
 if(!S.ready){fill($("first"));$("d-first").showModal()}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();

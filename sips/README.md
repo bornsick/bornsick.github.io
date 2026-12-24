@@ -13,8 +13,17 @@ the ones that changed whenever you log. The ntfy app shows them. No account or s
 
 - Counts are as of the last time Sips synced. Tapping "Drank" inside an alert is picked up when Sips next opens; ntfy keeps those taps 12 hours.
 - Don't open Sips for 3 days and the alerts run out.
-- ntfy.sh allows 250 messages a day and short bursts of about 60 requests. The app stops at 230 and retries when throttled.
+- ntfy.sh allows 250 messages a day and short bursts of about 60 requests. The app stops at 200 and retries when throttled.
 - The topic name is random and works as the password. It is generated on the phone and is not in this repo.
+
+## Knowing what you're doing
+
+- **Schedule**: paste lines like `2027-01-04 08:00-11:00 study, 17:45-18:45 gym`. Planned blocks get a start alert, silence, and an end alert.
+- **Gym cue**: an iPhone automation opens a link when Hevy opens. It sends the cue and starts the Gym session in Sips.
+- **Hevy**: with an API key (Hevy Pro, kept on the phone, left out of backups) Sips reads finished workouts and offers the sips. Hevy doesn't report a workout until it's finished.
+- **Inbox**: the `<topic>-log` topic takes `5` (sips), `start study`, `stop study`, or `plan` followed by schedule lines. Claude uses this.
+
+A start signal updates the Sips session when Sips next opens; it doesn't cancel alerts already scheduled. The schedule does that ahead of time.
 
 ## Pacing
 
