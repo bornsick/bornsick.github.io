@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sips</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E4F0F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#082833" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sips">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--air:#E4F0F1;--glass:#F8FCFC;--ink:#0C3A4A;--mut:#4A6D7A;--water:#0F7496;--onwater:#fff;--miss:#F0532D;--misst:#B8330F;--edge:#A9C8CE;
+ --disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:Barlow,system-ui,-apple-system,sans-serif}
+@media(prefers-color-scheme:dark){:root{--air:#082833;--glass:#0D3644;--ink:#E6F4F6;--mut:#9DBDC6;--water:#1C8DB3;--miss:#FF7350;--misst:#FF9478;--edge:#245363}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--air);color:var(--ink);font:500 16px/1.4 var(--body);-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+#app{height:100dvh;min-height:560px;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px;
+ padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 14px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:0 16px;background:var(--glass);font-weight:600}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--miss);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.count{white-space:nowrap;font:700 60px/.86 var(--disp);margin:0;letter-spacing:-.01em}
+.count small{font:600 22px/1 var(--disp);color:var(--mut);letter-spacing:0;margin-left:6px}
+.nav{display:flex;gap:6px}.nav button{min-height:44px;padding:0 13px;font-size:15px}
+.say{margin:8px 0 0;font-size:17px;font-weight:600}.say b{color:var(--misst)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--air);border-radius:14px;padding:6px 6px 6px 14px;font-size:15px}
+.bar button{background:var(--air);color:var(--ink);min-height:44px;flex:none}
+/* the bottle: hours printed at the level you should have reached by then */
+.vessel{flex:1;min-height:150px;position:relative;margin:4px 0 0 50px;background:var(--glass);border:3px solid var(--edge);border-top:0;border-radius:6px 6px 26px 26px}
+.in{position:absolute;inset:0;border-radius:0 0 23px 23px;overflow:hidden}
+.water{position:absolute;left:0;right:0;bottom:0;background:var(--water);transition:height .5s cubic-bezier(.3,1.3,.5,1)}
+.hr{position:absolute;left:-53px;width:44px;text-align:right;font:600 15px/1 var(--disp);color:var(--mut);transform:translateY(50%)}
+.hr.past{color:var(--ink)}
+.tk{position:absolute;left:0;width:16px;height:2px;background:var(--edge)}.tk.wet{background:rgba(255,255,255,.55)}
+.now{position:absolute;left:0;right:0;height:0;border-top:3px solid var(--miss);transition:bottom .5s}
+.now span{position:absolute;right:10px;bottom:5px;font:700 16px/1 var(--disp);color:var(--misst);white-space:nowrap}
+.now.low span{bottom:auto;top:6px}.now.wet span{color:#fff}
+.gap{position:absolute;left:30px;right:10px;display:flex;flex-wrap:wrap;gap:5px;align-content:center;overflow:hidden;padding:5px 0;transition:none}
+.gap i{width:13px;height:13px;border-radius:50%;border:2px solid var(--miss)}
+.ties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ties button{text-align:left;padding:8px 14px;line-height:1.2;overflow-wrap:anywhere}.ties small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.once{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px;flex:none}
+.once button{flex:none;font-size:15px;min-height:44px}.once b{color:var(--mut);font-weight:600;margin-left:4px}
+.run{background:var(--glass);border-radius:18px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.run p{margin:0;font-size:14px;color:var(--mut)}.run h2{margin:0;font:700 24px/1.1 var(--disp)}
+.run .go{grid-column:1/-1;background:var(--ink);color:var(--air);min-height:58px;font-size:18px}
+.run .end{background:var(--air)}
+.act{display:grid;grid-template-columns:minmax(0,1.7fr) 1fr 1fr;gap:8px}
+.act button{min-height:66px;padding:0 6px;line-height:1.15}.act small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.act .sip{background:var(--water);color:var(--onwater);font:700 28px/1 var(--disp)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;background:var(--air);color:var(--ink);border-radius:24px 24px 0 0;overflow-y:auto}
+dialog::backdrop{background:rgba(4,24,32,.55)}
+.sh{padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:grid;gap:14px}
+.sh h2{margin:0;font:700 30px/1 var(--disp)}.sh h3{margin:10px 0 0;font:700 21px/1 var(--disp)}.sh p{margin:0;color:var(--mut);font-size:15px}
+.hd{display:flex;justify-content:space-between;align-items:center}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select,textarea{font-size:16px;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:12px;min-height:46px;padding:0 12px;width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+.pri{background:var(--water);color:var(--onwater);min-height:54px}
+.dark{background:var(--ink);color:var(--air)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.te{background:var(--glass);border-radius:16px;padding:12px;display:grid;gap:8px}.te input{background:var(--air)}
+.te .ln{display:grid;grid-template-columns:auto 58px minmax(0,1fr) auto 58px auto;gap:6px;align-items:center;font-size:14px}.te .ln.o{grid-template-columns:auto 70px auto 1fr}
+.te .ln input{padding:0 8px;text-align:center}
+.te .x{min-height:44px;background:none;color:var(--misst);flex:none}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+ol li{counter-increment:s;background:var(--glass);border-radius:16px;padding:14px;display:grid;gap:10px}
+ol li button:not(.pri){background:var(--air)}
+ol li>b::before{content:counter(s) ". "}
+code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;background:var(--air);border-radius:10px;padding:10px;user-select:all;-webkit-user-select:all}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mut)}
+.wk .c{height:130px;background:var(--glass);border-radius:4px 4px 12px 12px;position:relative;overflow:hidden}.wk .c i{position:absolute;left:0;right:0;bottom:0;background:var(--water)}
+.wk b{display:block;color:var(--ink);font:700 19px/1.2 var(--disp)}
+.src{display:grid;grid-template-columns:90px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:15px}.src div{height:12px;background:var(--glass);border-radius:6px;overflow:hidden}.src i{display:block;height:100%;background:var(--water)}.src span:last-child{text-align:right}
+.step{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}.step input{text-align:center;font:700 34px/1 var(--disp);min-height:64px}.step button{font-size:26px;min-height:64px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-90px);background:var(--ink);color:var(--air);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;transition:transform .2s;z-index:9;width:max-content;max-width:calc(100vw - 28px);font-size:15px}
+#toast.on{transform:translate(-50%,0)}#toast span{padding:9px 10px 9px 0}#toast button{background:var(--air);color:var(--ink);min-height:44px}
+@media(max-width:350px){.count small{font-size:17px}.nav button{padding:0 9px}}
+@media(max-height:700px){.count{font-size:48px}#app{gap:9px}.act button{min-height:56px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <h1 class="count"><span id="done">0</span><small id="of"></small></h1>
+    <div class="nav"><button data-open="week">Week</button><button data-open="set">Settings</button></div>
+  </div>
+  <p class="say" id="say" role="status" style="margin:0"></p>
+  <div class="bar" id="note" hidden><span id="notet"></span><button id="noteb"></button></div>
+  <div class="vessel" id="vessel" role="img"></div>
+  <div id="tiebox" style="display:grid;gap:8px"></div>
+  <div class="act">
+    <button class="sip" data-add="1">Sip</button>
+    <button id="glass">Glass<small></small></button>
+    <button id="bottle">Bottle<small></small></button>
+  </div>
+</div>
+
+<dialog id="d-first"><form class="sh" method="dialog" id="first">
+  <h2>Set your day</h2><p>Your goal gets split across the hours you're awake.</p>
+  <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
+  <div class="f"><label>Wake up<input name="wake" type="time" required></label><label>Go to sleep<input name="sleep" type="time" required></label></div>
+  <button class="pri">Start tracking</button>
+</form></dialog>
+
+<dialog id="d-set"><div class="sh">
+  <div class="hd"><h2>Settings</h2><button data-close>Done</button></div>
+  <button class="dark" data-open="push" id="pushbtn"></button>
+  <form class="f" id="cfg">
+    <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
+    <label>Alert every<select name="every"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1 h 30</option><option value="120">2 hours</option></select></label>
+    <label>Wake up<input name="wake" type="time" required></label><label>Go to sleep<input name="sleep" type="time" required></label>
+    <label>Glass (ml)<input name="glass" type="number" min="50" max="1000" inputmode="numeric" required></label><label>Bottle (ml)<input name="bottle" type="number" min="100" max="3000" inputmode="numeric" required></label>
+  </form>
+  <h3>Your sip</h3><p id="sipt"></p>
+  <form class="row" id="cal"><label>Sips to empty your bottle<input name="n" type="number" min="3" max="200" inputmode="numeric" required></label><button style="align-self:end">Set sip size</button></form>
+  <h3>Habits</h3><p>Sessions pause your alerts while they run. One-tap habits just log their sips.</p>
+  <div id="ties" style="display:grid;gap:10px"></div>
+  <div class="row"><button data-new="count">Add session</button><button data-new="once">Add one-tap</button></div>
+  <h3>Backup</h3><p>Everything lives on this phone. Deleting the app icon deletes it.</p>
+  <div class="row"><button id="exp">Copy backup</button><button id="imp">Restore</button></div>
+</div></dialog>
+
+<dialog id="d-push"><div class="sh">
+  <div class="hd"><h2>Alerts</h2><button data-close>Done</button></div>
+  <p id="pstat" role="status"></p>
+  <ol>
+    <li><b>Install the free ntfy app</b><p>It delivers the alerts. A web app can't wake an iPhone by itself.</p><div class="row"><button onclick="open('https://apps.apple.com/app/ntfy/id1625396347')">App Store</button><button onclick="open('https://play.google.com/store/apps/details?id=io.heckel.ntfy')">Google Play</button></div></li>
+    <li><b>Subscribe to your topic</b><p>In ntfy tap +, paste this name, and allow notifications.</p><code id="topic"></code><button id="copy">Copy topic</button></li>
+    <li><b>Check it arrives</b><button id="test">Send a test</button></li>
+    <li><b>Schedule your day</b><button class="pri" id="onoff"></button></li>
+  </ol>
+  <p>Hold an alert down to get its “Drank” button. Those sips are added next time you open Sips, within 12 hours.</p>
+  <p>Alert text and those taps pass through ntfy.sh. Anyone who knows the topic name can read them, so keep it to yourself.</p>
+</div></dialog>
+
+<dialog id="d-week"><div class="sh">
+  <div class="hd"><h2>Last 7 days</h2><button data-close>Done</button></div>
+  <div class="wk" id="wk"></div><p id="wks"></p><h3>Where your sips came from</h3><div id="srcs" style="display:grid;gap:8px"></div>
+</div></dialog>
+
+<dialog id="d-end"><form class="sh" method="dialog" id="end">
+  <h2 id="endh"></h2><p id="endp"></p>
+  <div class="step"><button type="button" data-st="-1" aria-label="One less">−</button><input name="n" type="number" min="0" max="500" inputmode="numeric" required aria-label="Total"><button type="button" data-st="1" aria-label="One more">+</button></div>
+  <button class="pri" id="endb"></button><button type="button" data-close>Keep going</button>
+</form></dialog>
+
+<div id="toast" role="status"><span></span><button>Undo</button></div>
+<script src="core.js"></script>
+<script>
+(function(){
+"use strict";
+var C=Core,KEY="sips1",$=function(i){return document.getElementById(i)},now=Date.now;
+var BUDGET=230; /* ntfy.sh allows 250 messages a day; leave room for "Drank" taps */
+function rid(n){var a=new Uint8Array(n),s="";crypto.getRandomValues(a);a.forEach(function(x){s+="abcdefghijkmnpqrstuvwxyz23456789"[x&31]});return s}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+var DEF={v:1,ready:false,days:{},run:null,
+ cfg:{goal:3,sip:40,wake:"08:00",sleep:"23:00",every:60,glass:250,bottle:500,ties:[
+  {id:"gym",type:"count",name:"Gym",unit:"set",per:1,sips:1,quiet:90},
+  {id:"study",type:"count",name:"Study",unit:"question",per:2,sips:1,quiet:60},
+  {id:"wake",type:"once",name:"Woke up",sips:6},{id:"meal",type:"once",name:"Meal",sips:5},{id:"wc",type:"once",name:"Bathroom",sips:3},{id:"tea",type:"once",name:"Left the house",sips:4}]},
+ push:{base:"https://ntfy.sh",topic:"",on:false,sent:{},day:"",spent:0,seen:[],err:"",held:0}};
+function load(txt){var s=JSON.parse(JSON.stringify(DEF)),o;try{o=JSON.parse(txt)}catch(e){}
+ if(o&&o.v===1){for(var k in o)if(k!=="cfg"&&k!=="push")s[k]=o[k];Object.assign(s.cfg,o.cfg);Object.assign(s.push,o.push)}
+ if(!s.push.topic)s.push.topic="sips-"+rid(20);return s}
+var S=load(localStorage.getItem(KEY));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save on this phone. Free some storage and try again.")}}
+function today(){return C.key(now())}
+function evs(k){return S.days[k]||[]}
+function total(k){return evs(k).reduce(function(a,e){return a+e.n},0)}
+function tie(id){return S.cfg.ties.filter(function(t){return t.id===id})[0]}
+function nSips(ml){return Math.max(1,Math.round(ml/S.cfg.sip))}
+function plural(n,u){return n+" "+u+(n===1?"":"s")}
+
+var tt;function toast(m,undo){var t=$("toast");t.firstChild.textContent=m;t.lastChild.hidden=!undo;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},undo?5000:3500)}
+function add(n,src,t,quiet){t=t||now();var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:src||"tap"});changed();if(!quiet)toast("+"+C.sips(n),true)}
+function changed(){save();draw();queue(2500)}
+$("toast").lastChild.onclick=function(){var l=S.days[today()];if(l&&l.length){var e=l.pop();if(S.run&&e.s===S.run.tie&&S.run.count>0)S.run.count-=tie(S.run.tie).per;if(S.run)S.run.count=Math.max(0,S.run.count);changed();toast("Removed "+C.sips(e.n))}};
+
+/* ---- home ---- */
+function draw(){
+ var k=today(),d=total(k),s=C.status(S.cfg,k,d,now()),g=s.goal,L=C.slots(S.cfg,k),pc=function(n){return Math.min(100,n/g*100)};
+ $("done").textContent=d;$("of").textContent="of "+g+" sips";
+ $("say").innerHTML=d>=g?"Goal done for today.":!s.started?"First sips at "+C.hm(s.next.t)+".":s.ask?
+  (s.missed?"<b>"+s.missed+" missed.</b> ":"")+"Take "+s.ask+" now"+(s.ask<s.due-d?", the rest later.":"."):
+  s.next?"On pace. Next at "+C.hm(s.next.t)+".":"On pace. Nothing more tonight.";
+ var h='<div class="in"><div class="water" style="height:'+pc(d)+'%"></div>',m=Math.max(0,s.due-d);
+ L.forEach(function(o){h+='<div class="tk'+(o.due<=d?" wet":"")+'" style="bottom:'+pc(o.due)+'%"></div>'});
+ if(m){h+='<div class="gap" style="bottom:'+pc(d)+'%;height:'+(pc(s.due)-pc(d))+'%">';for(var i=0;i<Math.min(m,150);i++)h+="<i></i>";h+="</div>"}
+ h+="</div>";
+ if(s.started&&d<g)h+='<div class="now'+(pc(s.due)>88?" low":"")+(d>=s.due?" wet":"")+'" style="bottom:'+pc(s.due)+'%"><span>'+(m?"Be here by now":"You should be here")+"</span></div>";
+ var room=$("vessel").clientHeight/L.length,every=Math.max(1,Math.ceil(17/room));
+ L.forEach(function(o,i){if((L.length-1-i)%every===0)h+='<div class="hr'+(o.t<=now()?" past":"")+'" style="bottom:'+pc(o.due)+'%">'+C.hm(o.t)+"</div>"});
+ $("vessel").innerHTML=h;$("vessel").setAttribute("aria-label",d+" of "+g+" sips done, "+s.due+" due by now");
+ $("glass").lastChild.textContent=C.sips(nSips(S.cfg.glass));$("bottle").lastChild.textContent=C.sips(nSips(S.cfg.bottle));
+ var r=S.run,t=r&&tie(r.tie),b=$("tiebox");
+ if(r&&(!t||C.key(r.start)!==k)){S.run=null;r=null;save()}
+ if(r){b.innerHTML='<div class="run"><div><h2>'+esc(t.name)+": "+esc(plural(r.count,t.unit))+"</h2><p>"+rule(t)+(S.push.on?". Alerts paused until "+C.hm(r.last+t.quiet*60000):"")+'</p></div><button class="end" data-end>Finish</button><button class="go" data-tick>'+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button></div>"}
+ else{var cs=S.cfg.ties.filter(function(x){return x.type==="count"}),os=S.cfg.ties.filter(function(x){return x.type==="once"});
+  b.innerHTML=(cs.length?'<div class="ties">'+cs.map(function(x){return'<button data-run="'+esc(x.id)+'">Start '+esc(x.name)+"<small>"+rule(x)+"</small></button>"}).join("")+"</div>":"")+
+  (os.length?'<div class="once">'+os.map(function(x){return'<button data-once="'+esc(x.id)+'">'+esc(x.name)+"<b>+"+x.sips+"</b></button>"}).join("")+"</div>":"")}
+ note();
+}
+function rule(t){return C.sips(t.sips)+" every "+(t.per===1?"":t.per+" ")+esc(t.unit)+(t.per===1?"":"s")}
+var ios=/iPhone|iPad/.test(navigator.userAgent),alone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+function note(){var n=$("note"),b=$("noteb"),t=$("notet");
+ if(ios&&!alone){n.hidden=false;t.textContent="Tap Share, then Add to Home Screen. The icon keeps its own data.";b.hidden=true;return}
+ b.hidden=false;b.dataset.open="push";
+ if(!S.push.on&&waiting().length){n.hidden=false;t.textContent="Turning alerts off, "+waiting().length+" left";b.textContent="Alerts"}
+ else if(!S.push.on){n.hidden=false;t.textContent="Alerts are off";b.textContent="Set up"}
+ else if(S.push.err){n.hidden=false;t.textContent=S.push.err;b.textContent="Alerts"}
+ else n.hidden=true}
+
+/* ---- alerts ---- */
+var qt,busy=false,again=false;
+function waiting(){return Object.keys(S.push.sent).filter(function(i){return S.push.sent[i].t>now()})}
+function live(){return S.push.on||waiting().length>0} /* once off, keep going until every alert is cancelled */
+function queue(ms){clearTimeout(qt);if(live()&&!$("d-set").open)qt=setTimeout(sync,ms)} /* settings sync once, on close */
+function spend(){var d=new Date().toISOString().slice(0,10);if(S.push.day!==d){S.push.day=d;S.push.spent=0}S.push.spent++}
+function post(o){spend();return fetch(S.push.base,{method:"POST",body:JSON.stringify(o),keepalive:true}).then(chk)}
+function chk(r){if(!r.ok)throw r.status===429?"limit":"net";return r}
+function drank(n){return[{action:"http",label:"Drank "+n,url:S.push.base+"/"+S.push.topic+"-log",method:"POST",body:String(n),clear:true}]}
+function pull(){ /* sips confirmed from inside a notification */
+ return fetch(S.push.base+"/"+S.push.topic+"-log/json?poll=1&since=all",{cache:"no-store"}).then(chk).then(function(r){return r.text()}).then(function(x){
+  var got=0;x.split("\n").forEach(function(l){var m;try{m=JSON.parse(l)}catch(e){return}
+   if(m.event!=="message"||S.push.seen.indexOf(m.id)>=0)return;S.push.seen.push(m.id);
+   var n=parseInt(m.message,10);if(!(n>0&&n<=50))return;
+   var t=m.time*1000,k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:"alert"});got+=n});
+  S.push.seen=S.push.seen.slice(-300);save();if(got){draw();toast("+"+C.sips(got)+" from your alerts")}})}
+function sync(){
+ if(!live())return Promise.resolve();
+ if(busy){again=true;return Promise.resolve()}
+ busy=true;clearTimeout(qt);var P=S.push,bad="";
+ return pull().catch(function(){bad="net"}).then(function(){
+  var t=now();Object.keys(P.sent).forEach(function(i){if(P.sent[i].t<t-6e4)delete P.sent[i]});
+  if(P.day!==new Date().toISOString().slice(0,10))P.spent=0;
+  var q=S.run&&tie(S.run.tie)?S.run.last+tie(S.run.tie).quiet*60000:0;
+  var was=P.on,x=C.diff(was?C.plan(S.cfg,today(),total(today()),t,q):[],P.sent,t,P.spent,was?BUDGET:1e9),ops=x.ops;P.held=x.skipped;
+  function one(){
+   var o=ops.shift();if(!o||bad==="limit"||P.on!==was)return Promise.resolve();
+   var id=o.w?o.w.id:o.id,p;
+   if(o.w){P.sent[id]={t:o.t,sig:"?"};save(); /* noted before sending, so a lost reply can still be cancelled */
+    p=post({topic:P.topic,sequence_id:id,title:o.w.title,message:o.w.body,delay:String(Math.floor(o.t/1000)),actions:drank(o.w.ask)}).then(function(){P.sent[id].sig=o.w.sig})}
+   else{spend();p=fetch(P.base+"/"+P.topic+"/"+id+"/delete",{cache:"no-store",keepalive:true}).then(chk).then(function(){delete P.sent[id]})}
+   return p.catch(function(e){bad=e==="limit"?"limit":"net"}).then(function(){save();return one()})}
+  return Promise.all([one(),one(),one(),one()])
+ }).then(function(){P.err=bad==="limit"?"ntfy asked us to slow down. Finishing in a moment.":bad?"Couldn't reach ntfy. Alerts may be out of date.":"";
+  busy=false;save();draw();pstat();if(again){again=false;queue(500)}else if(bad)queue(3e4)})}
+function pstat(){var P=S.push,w=waiting().map(function(i){return P.sent[i].t}).sort();
+ $("topic").textContent=P.topic;$("onoff").textContent=P.on?"Turn alerts off":"Turn alerts on";
+ $("pstat").textContent=!P.on?(w.length?"Turning off. "+w.length+" alerts left to cancel, keep Sips open.":"Alerts are off."):P.err||(w.length?"On. Next one at "+C.hm(w[0])+". "+w.length+" waiting over the next 3 days."+(P.held?" Today's allowance is nearly used, so later ones may show older counts.":""):"Scheduling…");
+ $("pushbtn").textContent=P.on?"Alerts are on":"Set up alerts"}
+$("onoff").onclick=function(){var P=S.push;
+ if(!P.on){P.on=true;P.err="";save();pstat();sync().then(function(){if(!P.err)toast("Alerts on")});return}
+ P.on=false;save();draw();pstat();sync()};
+$("test").onclick=function(){post({topic:S.push.topic,title:"Sips is connected",message:"Hold this alert and tap Drank 1 to log a sip.",actions:drank(1)}).then(function(){toast("Test sent. Check your notifications.")},function(){toast("Couldn't reach ntfy. Check your connection.")});save()};
+$("copy").onclick=function(){copy(S.push.topic,"Topic copied")};
+function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
+
+/* ---- sheets ---- */
+function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="week")fillWeek();$("d-"+n).showModal()}
+function fill(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){if(f.elements[k])f.elements[k].value=S.cfg[k]})}
+function read(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){var e=f.elements[k];if(e&&e.value&&e.checkValidity())S.cfg[k]=k==="wake"||k==="sleep"?e.value:+e.value})}
+function sipt(){$("sipt").textContent="One sip counts as "+S.cfg.sip+" ml. To measure yours, empty your "+S.cfg.bottle+" ml bottle and count."}
+function fillSet(){fill($("cfg"));pstat();sipt();
+ $("ties").innerHTML=S.cfg.ties.map(function(t,i){var f=function(k,l,x){return'<input data-t="'+i+'" data-k="'+k+'" aria-label="'+l+'" value="'+esc(t[k])+'" '+(x||'type="number" min="1" max="99" inputmode="numeric"')+">"};
+  return'<div class="te"><div class="row">'+f("name","Habit name",'maxlength="24"')+'<button class="x" data-del="'+i+'">Remove</button></div>'+(t.type==="count"?
+  '<div class="ln"><span>Every</span>'+f("per","How many")+f("unit","Unit",'maxlength="16"')+"<span>take</span>"+f("sips","Sips")+"<span>sips</span></div>":'<div class="ln o"><span>Take</span>'+f("sips","Sips")+"<span>sips</span></div>")+"</div>"}).join("")}
+$("cfg").oninput=function(){read(this);sipt();changed()};
+$("cal").onsubmit=function(e){e.preventDefault();S.cfg.sip=Math.min(150,Math.max(10,Math.round(S.cfg.bottle/ +this.elements.n.value)));this.reset();sipt();changed();toast("One sip is now "+S.cfg.sip+" ml")};
+$("ties").oninput=function(e){var i=e.target,t=S.cfg.ties[i.dataset.t],k=i.dataset.k;if(!t||!i.value.trim()||!i.checkValidity())return;t[k]=k==="per"||k==="sips"?Math.max(1,Math.round(+i.value)):i.value.trim();changed()};
+$("exp").onclick=function(){copy(JSON.stringify(S),"Backup copied. Paste it into Notes.")};
+$("imp").onclick=function(){var x=prompt("Paste your backup. It replaces what's on this phone.");if(!x)return;var o;try{o=JSON.parse(x)}catch(e){}
+ if(!o||o.v!==1||!o.cfg||!Array.isArray(o.cfg.ties)||!o.days){toast("That isn't a Sips backup. Nothing changed.");return}S=load(x);changed();fillSet();toast("Backup restored")};
+function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="";
+ for(var i=6;i>=0;i--){var k=C.addDays(today(),-i),d=total(k);if(d>=g)hit++;evs(k).forEach(function(e){src[e.s]=(src[e.s]||0)+e.n});
+  h+='<div><div class="c"><i style="height:'+Math.min(100,d/g*100)+'%"></i></div><b>'+d+"</b>"+new Date(k+"T12:00").toLocaleDateString("en",{weekday:"short"})+"</div>"}
+ $("wk").innerHTML=h;$("wks").textContent="Goal reached on "+hit+" of 7 days. A full bar is "+g+" sips.";
+ var ks=Object.keys(src).sort(function(a,b){return src[b]-src[a]}),mx=src[ks[0]]||1,nm={tap:"Sip button",glass:"Glass",bottle:"Bottle",alert:"Alerts"};
+ $("srcs").innerHTML=ks.map(function(s){return'<div class="src"><span>'+esc(nm[s]||(tie(s)||{}).name||"Removed habit")+'</span><div><i style="width:'+src[s]/mx*100+'%"></i></div><span>'+src[s]+"</span></div>"}).join("")||"<p>Log a sip and it shows up here.</p>"}
+function endCalc(){var t=tie(S.run.tie),n=Math.max(0,+$("end").elements.n.value||0),x=Math.max(0,C.tieSips(t,n)-C.tieSips(t,S.run.count));$("endb").textContent=x?"Finish and add "+C.sips(x):"Finish";return{n:n,x:x}}
+$("end").oninput=endCalc;
+$("end").onsubmit=function(){var r=endCalc(),id=S.run.tie,nm=tie(id).name;S.run=null;if(r.x)add(r.x,id);else changed();if(!r.x)toast(nm+" finished")};
+$("first").onsubmit=function(){read(this);S.ready=true;S.cfg.from=now();changed()};
+$("d-first").oncancel=function(e){e.preventDefault()};
+
+document.addEventListener("click",function(e){
+ if(e.target.tagName==="DIALOG"&&e.target.id!=="d-first"){e.target.close();return}
+ var b=e.target.closest("button");if(!b)return;var d=b.dataset,t;
+ if(d.open)open_(d.open);
+ else if("close"in d)b.closest("dialog").close();
+ else if(d.add)add(+d.add,"tap");
+ else if(b.id==="glass"||b.id==="bottle")add(nSips(S.cfg[b.id]),b.id);
+ else if(d.once)add(tie(d.once).sips,d.once);
+ else if(d.run){S.run={tie:d.run,count:0,start:now(),last:now()};changed()}
+ else if("tick"in d){t=tie(S.run.tie);S.run.count++;S.run.last=now();var x=C.tieSips(t,S.run.count)-C.tieSips(t,S.run.count-1);if(x)add(x,t.id);else changed()}
+ else if("end"in d){t=tie(S.run.tie);$("endh").textContent="How many "+t.unit+"s in total?";$("endp").textContent="Didn't tap each one? Put the real number, if you drank along the way.";$("end").elements.n.value=S.run.count;open_("end");endCalc()}
+ else if(d.st){var n=$("end").elements.n;n.value=Math.max(0,(+n.value||0)+ +d.st);endCalc()}
+ else if(d.del){var g=S.cfg.ties[d.del];if(confirm("Remove "+g.name+"?")){if(S.run&&S.run.tie===g.id)S.run=null;S.cfg.ties.splice(d.del,1);changed();fillSet()}}
+ else if(d.new){S.cfg.ties.push(d.new==="count"?{id:rid(6),type:"count",name:"New session",unit:"round",per:1,sips:1,quiet:60}:{id:rid(6),type:"once",name:"New habit",sips:3});changed();fillSet()}
+});
+$("d-set").addEventListener("close",function(){queue(300)});
+document.addEventListener("visibilitychange",function(){if(document.hidden){if(live())sync()}else{draw();queue(300)}});
+addEventListener("online",function(){queue(300)});addEventListener("resize",draw);
+setInterval(draw,30000);
+save();draw();queue(300);
+if(!S.ready){fill($("first"));$("d-first").showModal()}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+})();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@
 !/index.html
 !/cutting-block/
 !/pdf-splitter/
+!/sips/
 
 # never publish
 /cutting-block/.backup/
