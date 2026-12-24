@@ -1,6 +1,7 @@
 /* Sips alerts: one private object that knows today's sips and sends the next alert on time.
    /api   the phone, with its secret token (the first phone to connect owns the server)
-   /s/KEY signals from Shortcuts or Claude. This key can start, stop, nudge and send a schedule, never read. */
+   /s/KEY signals from Shortcuts or Claude. This key can start, stop and nudge, never read.
+   Hevy has no "workout started" event, so opening Hevy starts the session and we ask Hevy when it's finished. */
 import { DurableObject } from "cloudflare:workers";
 import C from "./core.js";
 import { newKeys, send } from "./push.js";
@@ -23,8 +24,9 @@ export default {
 export class Sips extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => { this.d = (await ctx.storage.get("d")) || { signals: [], n: 0, used: {} }; });
+    ctx.blockConcurrencyWhile(async () => { this.d = (await ctx.storage.get("d")) || { signals: [], n: 0, used: {}, seen: [] }; });
   }
+  get poll() { return +this.env.TEST_POLL || 4 * 60000; } /* how often to ask Hevy during a gym session */
   save() { return this.ctx.storage.put("d", this.d); }
 
   async fetch(req) {
@@ -49,10 +51,12 @@ export class Sips extends DurableObject {
       d.state = b.state;
       d.signals.forEach(s => this.apply(s)); /* what the phone hasn't seen yet still counts */
     }
+    if (b.hevy !== undefined) { d.hevy = String(b.hevy); d.hevyErr = ""; d.polled = 0; }
+    if (d.state) await this.hevy();
     let test;
     if (b.test) test = await this.push({ title: "Sips is connected", body: "Your alerts will look like this.", tag: "test" });
     await this.next();
-    return out({ key: d.keys.pub, signals: d.signals, next: d.next ? { t: d.next.t, title: d.next.title } : null, on: !!d.sub, dead: !!d.dead, test });
+    return out({ key: d.keys.pub, signals: d.signals, next: d.next ? { t: d.next.t, title: d.next.title } : null, on: !!d.sub, dead: !!d.dead, hevy: !!d.hevy, hevyErr: d.hevyErr || "", test });
   }
 
   async signal([key, verb, id], req) {
@@ -62,53 +66,75 @@ export class Sips extends DurableObject {
     const now = Date.now(), k = C.key(now), S = d.state, tie = x => S.cfg.ties.find(t => t.id === x && t.type === "count");
     d.used = { [k]: (d.used[k] || 0) + 1 };
     if (d.used[k] > 300) return out({ error: "too many today" }, 429);
-    let msg = "ok";
     if (verb === "nudge") { /* N questions or sets were just done */
       const t = tie(id), n = Math.min(100, Math.max(0, parseInt(new URL(req.url).searchParams.get("n"), 10) || 0));
       if (!t || !n) return out({ error: "use /nudge/study?n=10" }, 400);
-      const s = C.tieSips(t, n); if (S.run && S.run.tie === id) { S.run.last = now; this.add({ verb: "touch", tie: id, t: now }); }
+      this.apply(this.add({ verb: "touch", tie: id, n, t: now }));
+      const s = C.tieSips(t, n);
       if (s) await this.push({ title: "Take " + C.sips(s), body: n + " " + t.unit + "s in. " + C.rule(t) + ".", ask: s, tag: "nudge" });
     } else if (verb === "start" || verb === "stop") {
       const t = tie(id); if (!t) return out({ error: "unknown habit" }, 400);
       const fresh = verb === "start" && !(S.run && S.run.tie === id && now - S.run.last < 3 * 36e5);
       if (this.apply(this.add({ verb, tie: id, t: now })) && fresh)
-        await this.push({ title: t.name + " time", body: C.sips(t.sips) + " after every " + (t.per > 1 ? t.per + " " + t.unit + "s" : t.unit) + ". Hourly alerts are paused.", tag: "cue" });
-    } else if (verb === "plan") {
-      const plan = C.parsePlan(await req.text(), S.cfg.ties);
-      if (!plan) return out({ error: "no study or gym blocks found" }, 400);
-      this.apply(this.add({ verb, plan, t: now })); msg = Object.keys(plan).length + " days loaded";
+        await this.push({ title: t.name + " time", body: C.sips(t.sips) + " after every " + (t.per > 1 ? t.per + " " + t.unit + "s" : t.unit) + ". Alerts are paused." + (id === "gym" ? " Just looking? Open Sips and cancel." : ""), tag: "cue" });
     } else return out({ error: "unknown signal" }, 400);
     await this.next();
-    return out({ result: msg });
+    return out({ result: "ok", session: S.run ? S.run.tie : null });
   }
 
   add(s) {
     const q = this.d.signals, l = q[q.length - 1];
     s.id = ++this.d.n;
-    if (l && l.verb === s.verb && l.tie === s.tie && s.verb !== "plan") q.pop(); /* opening Hevy 20 times is one signal */
+    if (l && l.verb === "start" && s.verb === "start" && l.tie === s.tie) q.pop(); /* opening Hevy 20 times is one signal */
     q.push(s); if (q.length > 100) q.shift();
     return s;
   }
   apply(s) { return C.applySignal(this.d.state, s); }
 
+  /* Any workout finished today that we haven't counted? Then the session is over. */
+  async hevy() {
+    const d = this.d, S = d.state, now = Date.now();
+    if (!d.hevy || now - (d.polled || 0) < this.poll - 5000) return;
+    d.polled = now; C.zone(S.offset);
+    let j;
+    try {
+      const r = await fetch((this.env.TEST_HEVY || "https://api.hevyapp.com") + "/v1/workouts?page=1&pageSize=5", { headers: { "api-key": d.hevy } });
+      if (r.status === 401 || r.status === 403) { d.hevyErr = "key"; d.hevy = ""; return; }
+      if (!r.ok) throw r.status;
+      j = await r.json(); d.hevyErr = "";
+    } catch (e) { d.hevyErr = "down"; return; }
+    for (const w of j.workouts || []) {
+      const t = Date.parse(w.end_time), start = Date.parse(w.start_time);
+      if (!t || d.seen.includes(w.id) || C.key(t) !== C.key(now)) continue;
+      d.seen = [...d.seen, w.id].slice(-40);
+      const n = (w.exercises || []).reduce((a, x) => a + (x.sets || []).length, 0), g = S.cfg.ties.find(x => x.id === "gym");
+      if (!n || !g) continue;
+      this.apply(this.add({ verb: "done", tie: "gym", n, t, start }));
+      if (S.on && now - t < 36e5) await this.push({ title: "Workout done, " + n + " sets", body: "That's " + C.sips(C.tieSips(g, n)) + " in total. Open Sips to log what you drank.", tag: "cue" });
+    }
+  }
+
   /* Work out the next alert from what is true right now, and wake up for it. */
   async next(after = 0) {
-    const d = this.d, S = d.state; d.next = null;
-    if (S && d.sub && S.on) {
+    const d = this.d, S = d.state; d.next = null; d.poll = 0;
+    if (S) {
       C.zone(S.offset);
       const now = Math.max(Date.now(), after), k = C.key(now), r = S.run, t = r && S.cfg.ties.find(x => x.id === r.tie);
-      d.next = C.plan(S.cfg, k, S.day === k ? S.done : 0, now, t ? r.last + t.quiet * 60000 : 0, S.at)[0] || null;
+      if (d.sub && S.on) d.next = C.upcoming(S.cfg, k, S.day === k ? S.done : 0, now, t ? r.last + t.quiet * 60000 : 0, S.at)[0] || null;
+      if (d.hevy && r && r.tie === "gym" && now - r.last < 3 * 36e5) d.poll = Math.max(now + 1000, (d.polled || 0) + this.poll);
     }
     await this.save();
-    if (d.next) await this.ctx.storage.setAlarm(d.next.t); else await this.ctx.storage.deleteAlarm();
+    const wake = Math.min(d.next ? d.next.t : Infinity, d.poll || Infinity);
+    if (wake < Infinity) await this.ctx.storage.setAlarm(wake); else await this.ctx.storage.deleteAlarm();
   }
 
   async alarm(info) {
-    const a = this.d.next;
-    if (a && Date.now() < a.t + 20 * 60000) {
+    const d = this.d, now = Date.now(), a = d.next && d.next.t <= now + 1000 ? d.next : null;
+    if (a && now < a.t + 20 * 60000) {
       const st = await this.push({ title: a.title, body: a.body, ask: a.ask, missed: a.missed, tag: "sips" });
       if (st >= 500 && info && info.retryCount < 4) throw new Error("push service " + st); /* Cloudflare retries */
     }
+    if (d.poll) await this.hevy();
     await this.next(a ? a.t : 0); /* never the same one twice */
   }
 

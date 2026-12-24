@@ -8,7 +8,7 @@ Water tracker that ties sips to things you already do, and alerts you when nothi
 
 ## How alerts work
 
-`worker/` is a small private server on Cloudflare's free plan. The phone sends it the goal, schedule, today's count and any
+`worker/` is a small private server on Cloudflare's free plan. The phone sends it the goal, habits, today's count and any
 running session each time something changes. It works out the next alert, sets an alarm, and sends a Web Push that Sips shows.
 Both sides run the same `worker/src/core.js`.
 
@@ -21,10 +21,17 @@ Deploy: the button in Sips, or `cd sips/worker && npm install && npx wrangler de
 
 ## Knowing what you're doing
 
-- **Schedule**: paste lines like `2027-01-04 08:00-11:00 study, 17:45-18:45 gym`. Planned blocks get a start alert, silence, and an end alert.
-- **Gym cue**: an iPhone automation opens a link when Hevy opens. First open of a workout cues you and pauses hourly alerts; later opens keep them paused.
-- **Hevy**: with an API key (Hevy Pro, kept on the phone, left out of backups) Sips reads finished workouts and offers the sips. Hevy doesn't report a workout until it's finished.
-- **Claude**: `POST /s/KEY/start/study`, `/stop/study`, `/nudge/study?n=10`, `/plan`. That key can't read anything.
+Nothing is scheduled. A session exists only because you started one, and hourly alerts pause until it ends.
+
+- **Gym starts when Hevy opens.** Hevy's API only lists finished workouts, so an iPhone automation opens a link when the Hevy app opens.
+- **Gym ends when the workout is saved.** The server asks Hevy every 4 minutes during a gym session, sends the set count, and Sips asks whether you drank them. Needs a Hevy Pro API key, which stays on your server.
+- **Study starts and ends in the Claude chat**: `POST /s/KEY/start/study`, `/nudge/study?n=10`, `/stop/study`. That key can't read anything.
+- If nobody says it ended, alerts come back 90 minutes (gym) or 60 minutes (study) after the last sign of life.
+
+## Look
+
+Each dot is a sip, and it's the dot of the *i* in the logo. Water is ice on cobalt, gym is tangerine, study is lemon. The bottom panel takes the flavour
+of whatever is running. Hollow dots are due now, pink ones were missed. Type is Bagel Fat One and Gabarito.
 
 ## Pacing
 

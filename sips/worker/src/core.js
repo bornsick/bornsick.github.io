@@ -86,96 +86,52 @@
     return { title: title, body: body };
   }
 
-  /* "2026-12-26 08:00-11:00 study, 17:45-18:45 gym", one day per line. Returns null if nothing parses. */
-  function parsePlan(txt, ties) {
-    var out = {}, n = 0;
-    String(txt).split("\n").forEach(function (line) {
-      var m = line.match(/^\s*(\d{4}-\d\d-\d\d):?\s+(.*)$/); if (!m) return;
-      var bl = [];
-      m[2].split(/[,;]/).forEach(function (p) {
-        var x = p.trim().match(/^([01]?\d|2[0-3]):([0-5]\d)\s*-\s*([01]?\d|2[0-4]):([0-5]\d)\s+(.+)$/); if (!x) return;
-        var w = x[5].trim().toLowerCase(), s = x[1] * 60 + +x[2], e = x[3] * 60 + +x[4];
-        var t = ties.filter(function (t) { return t.type === "count" && (t.id === w || t.name.toLowerCase() === w); })[0];
-        if (t && e > s) bl.push([s, e, t.id]);
-      });
-      bl.sort(function (a, b) { return a[0] - b[0]; });
-      if (bl.length) { out[m[1]] = bl; n++; }
-    });
-    return n ? out : null;
-  }
-
-  /* Planned blocks as times, with back-to-back ones of the same habit joined. */
-  function blocks(cfg, k) {
-    var out = [];
-    ((cfg.plan || {})[k] || []).forEach(function (b) {
-      var t = (cfg.ties || []).filter(function (t) { return t.id === b[2]; })[0], l = out[out.length - 1];
-      if (!t) return;
-      var s = at(k, b[0]), e = at(k, b[1]);
-      if (l && l.tie === t && s <= l.e + 5 * MIN) l.e = Math.max(l.e, e); else out.push({ s: s, e: e, tie: t });
-    });
-    return out;
-  }
-
   function rule(t) { return sips(t.sips) + " every " + (t.per === 1 ? t.unit : t.per + " " + t.unit + "s"); }
 
-  /* The moments worth an alert: hourly slots, except around planned blocks, which get
-     one alert when they start, silence, and one when they end. */
-  function moments(cfg, k, list) {
-    var bl = blocks(cfg, k), near = 15 * MIN, out = [];
-    var idx = function (t) { var i = -1; list.forEach(function (o, j) { if (o.t <= t) i = j; }); return i; };
-    list.forEach(function (o, i) {
-      if (!bl.some(function (b) { return o.t > b.s - near && o.t < b.e + near; })) out.push({ t: o.t, i: i, p: "s" });
-    });
-    bl.forEach(function (b) {
-      out.push({ t: b.s, i: idx(b.s), p: "b", b: b, aim: idx(b.e) });
-      if (b.e <= list[list.length - 1].t + 60 * MIN) out.push({ t: b.e, i: idx(b.e), p: "e", b: b });
-    });
-    return out.sort(function (a, b) { return a.t - b.t; });
-  }
-
   /* The next three days of alerts, soonest first.
-     quietUntil: a tied habit is running, so stay silent until then. */
-  function plan(cfg, k, done, now, quietUntil, counted) {
-    var out = [], goal, d, list, kk, n;
+     quietUntil: a session is running, so stay silent until then. */
+  function upcoming(cfg, k, done, now, quietUntil, counted) {
+    var out = [], d, n;
     for (d = 0; d < 3; d++) {
-      kk = addDays(k, d); list = slots(cfg, kk); goal = list[list.length - 1].due; n = d ? 0 : done;
-      moments(cfg, kk, list).forEach(function (m) {
-        if (m.t <= now) return;
-        if (quietUntil && m.t < quietUntil) return;
-        var a = askAt(cfg, list, m.i, n);
-        if (!a.ask && m.p !== "b") return;
+      var kk = addDays(k, d), list = slots(cfg, kk), goal = list[list.length - 1].due;
+      n = d ? 0 : done;
+      list.forEach(function (o, i) {
+        if (o.t <= now || (quietUntil && o.t < quietUntil)) return;
+        var a = askAt(cfg, list, i, n);
+        if (!a.ask) return;
         var w = wording(a, n, goal, counted || now, d === 0);
-        if (m.p === "b") {
-          w.title = m.b.tie.name + " until " + hm(m.b.e);
-          var aim = m.aim < 0 ? 0 : list[m.aim].due;
-          w.body = "Fill your bottle. " + rule(m.b.tie) + "." + (aim > n ? " Aim for " + aim + " of " + goal + " by the end." : "") + (n ? " " + n + " done so far." : "");
-        } else if (m.p === "e") w.title = m.b.tie.name + " done? " + w.title;
-        out.push({ id: m.p + kk.replace(/-/g, "") + "-" + hm(m.t).replace(":", ""),
-          t: m.t, ask: a.ask, missed: a.missed, title: w.title, body: w.body });
+        out.push({ t: o.t, ask: a.ask, missed: a.missed, title: w.title, body: w.body });
       });
     }
     return out;
   }
 
-  /* A habit started or stopped somewhere else (Hevy, Claude). Same rules on the phone and the server.
-     S needs cfg, run and ended. Returns true if it changed anything. */
+  /* Something happened outside Sips: Hevy was opened or finished, or Claude reported studying.
+     Same rules on the phone and the server. S needs cfg, run and ended. Returns true if anything changed.
+       start  a session begins, or is still going
+       touch  n more sets or questions were done
+       stop   it ended
+       done   it ended and Hevy says how many sets there were */
   function applySignal(S, s) {
-    if (s.verb === "plan") { S.cfg.plan = Object.assign({}, S.cfg.plan, s.plan); return true; }
-    var t = S.cfg.ties.filter(function (x) { return x.id === s.tie && x.type === "count"; })[0], r = S.run;
+    var t = S.cfg.ties.filter(function (x) { return x.id === s.tie && x.type === "count"; })[0], r = S.run, mine = r && r.tie === s.tie;
     if (!t) return false;
     S.ended = S.ended || {};
-    if (s.verb === "stop") { if (r && r.tie === s.tie && r.start <= s.t) { S.run = null; S.ended[s.tie] = s.t; return true; } return false; }
-    if (s.t < (S.ended[s.tie] || 0) + 60 * MIN && s.verb === "start") return false; /* looking back at a finished workout */
-    if (r && r.tie === s.tie && s.t - r.last < 180 * MIN) { r.last = Math.max(r.last, s.t); return true; }
-    if (s.verb !== "start") return false;
-    S.run = { tie: s.tie, count: 0, start: s.t, last: s.t }; return true;
+    if (s.verb === "stop" || s.verb === "done") {
+      S.ended[s.tie] = Math.max(S.ended[s.tie] || 0, s.t);
+      if (!mine || r.start > s.t) return false;
+      S.run = null; return true;
+    }
+    /* Hevy gets opened again to look at the workout you just finished. That isn't a new one. */
+    if (s.verb === "start" && s.tie === "gym" && s.t < (S.ended.gym || 0) + 60 * MIN) return false;
+    if (mine && s.t < r.start) return false;
+    if (mine && s.t - r.last < 180 * MIN) { r.last = Math.max(r.last, s.t); r.count += s.n || 0; return true; }
+    S.run = { tie: s.tie, count: s.n || 0, start: s.t, last: s.t }; return true;
   }
 
   /* count sets or questions -> sips owed by the tie's rule */
   function tieSips(tie, count) { return Math.floor(count / tie.per) * tie.sips; }
 
   var api = { mins: mins, hm: hm, key: key, addDays: addDays, at: at, goalSips: goalSips, slots: slots,
-    capFor: capFor, askAt: askAt, status: status, plan: plan, applySignal: applySignal, zone: zone, tieSips: tieSips, sips: sips,
-    parsePlan: parsePlan, blocks: blocks, rule: rule };
+    capFor: capFor, askAt: askAt, status: status, upcoming: upcoming, applySignal: applySignal, zone: zone, tieSips: tieSips, sips: sips, rule: rule };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(this);
