@@ -11,13 +11,13 @@
    Bump CACHE on a deploy that removes or renames files, so the old entries are
    dropped on activate. Plain content edits do not need a bump. */
 
-var CACHE = "sips-v1";
+var CACHE = "sips-v2";
 var NET_TIMEOUT_MS = 2500;
 
 var CORE = [
   "./",
   "./index.html",
-  "./core.js",
+  "./worker/src/core.js",
   "./manifest.webmanifest",
   "./icon-180.png",
   "./icon-192.png",
@@ -96,4 +96,24 @@ self.addEventListener("fetch", function (e) {
 
   if (FONT_HOSTS.indexOf(url.hostname) !== -1) { e.respondWith(cacheFirst(req)); return; }
   if (url.origin === self.location.origin) { e.respondWith(networkFirst(req)); return; }
+});
+
+/* iPhone drops the subscription if a push shows nothing, so always show something. */
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data.json(); } catch (err) {}
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || "Time for water", { body: d.body || "", tag: d.tag || "sips", renotify: true,
+      icon: "icon-192.png", badge: "icon-192.png", data: { ask: d.ask || 0 } }),
+    self.navigator.setAppBadge && d.missed ? self.navigator.setAppBadge(d.missed).catch(function () {}) : null
+  ]));
+});
+self.addEventListener("notificationclick", function (e) {
+  var n = e.notification.data && e.notification.data.ask;
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) {
+    if (!l.length) return self.clients.openWindow("./" + (n ? "?ask=" + n : ""));
+    if (n) l[0].postMessage({ ask: n });
+    return l[0].focus();
+  }));
 });

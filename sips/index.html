@@ -88,7 +88,7 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
 .wk b{display:block;color:var(--ink);font:700 19px/1.2 var(--disp)}
 .src{display:grid;grid-template-columns:90px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:15px}.src div{height:12px;background:var(--glass);border-radius:6px;overflow:hidden}.src i{display:block;height:100%;background:var(--water)}.src span:last-child{text-align:right}
 .step{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}.step input{text-align:center;font:700 34px/1 var(--disp);min-height:64px}.step button{font-size:26px;min-height:64px}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-90px);background:var(--ink);color:var(--air);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;transition:transform .2s;z-index:9;width:max-content;max-width:calc(100vw - 28px);font-size:15px}
+#toast{position:fixed;inset:auto;border:0;margin:0;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-90px);background:var(--ink);color:var(--air);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;transition:transform .2s;z-index:9;width:max-content;max-width:calc(100vw - 28px);font-size:15px}
 #toast.on{transform:translate(-50%,0)}#toast span{padding:9px 10px 9px 0}#toast button{background:var(--air);color:var(--ink);min-height:44px}
 @media(max-width:350px){.count small{font-size:17px}.nav button{padding:0 9px}}
 @media(max-height:700px){.count{font-size:48px}#app{gap:9px}.act button{min-height:56px}}
@@ -142,21 +142,19 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
   <div class="hd"><h2>Alerts</h2><button data-close>Done</button></div>
   <p id="pstat" role="status"></p>
   <ol>
-    <li><b>Install the free ntfy app</b><p>It delivers the alerts. A web app can't wake an iPhone by itself.</p><div class="row"><button onclick="open('https://apps.apple.com/app/ntfy/id1625396347')">App Store</button><button onclick="open('https://play.google.com/store/apps/details?id=io.heckel.ntfy')">Google Play</button></div></li>
-    <li><b>Subscribe to your topic</b><p>In ntfy tap +, paste this name, and allow notifications.</p><code id="topic"></code><button id="copy">Copy topic</button></li>
-    <li><b>Check it arrives</b><button id="test">Send a test</button></li>
-    <li><b>Schedule your day</b><button class="pri" id="onoff"></button></li>
+    <li><b>Make your alert server</b><p>iPhones need a small server to send alerts on time. This puts a private one on Cloudflare's free plan. Sign up, then tap through.</p><button id="dep">Deploy to Cloudflare</button></li>
+    <li><b>Paste its address</b><p>It ends in workers.dev.</p><input id="surl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="sips-alerts.you.workers.dev" aria-label="Server address"></li>
+    <li><b>Allow notifications</b><button class="pri" id="onoff"></button><button id="test">Send a test</button></li>
   </ol>
-  <p>Hold an alert down to get its “Drank” button. Those sips are added next time you open Sips, within 12 hours.</p>
-  <p>Alert text and those taps pass through ntfy.sh. Anyone who knows the topic name can read them, so keep it to yourself.</p>
+  <p>The server knows your goal, schedule, today's sip count and any running session. It has no name or email.</p>
 </div></dialog>
 
 <dialog id="d-link"><div class="sh">
   <div class="hd"><h2>Connections</h2><button data-close>Done</button></div>
-  <p>Set up alerts first. These all use them.</p>
+  <p>Set up alerts first. The gym cue and Claude need them.</p>
   <ol class="nn">
     <li><b>Your schedule</b><p>One alert when a study or gym block starts, quiet during it, one when it ends.</p><p id="plst"></p><button id="plb">Paste schedule</button></li>
-    <li><b>Gym cue when you open Hevy</b><p>In Shortcuts: Automation, +, App, choose Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cue">Copy link</button></li>
+    <li><b>Gym cue when you open Hevy</b><p>In Shortcuts: Automation, +, App, choose Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link. It cues you once per workout and pauses the hourly alerts.</p><button id="cue">Copy link</button></li>
     <li><b>Finished workouts</b><p>Sips reads your set count and asks if you drank along.</p><p id="hvst" role="status"></p><button id="hvb">Connect</button></li>
     <li><b>Claude project</b><p>Claude says when you're studying and reminds you as you answer questions.</p><button id="cl">Copy message for Claude</button></li>
   </ol>
@@ -173,13 +171,12 @@ code{font:600 15px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;backg
   <button class="pri" id="endb"></button><button type="button" data-close>Keep going</button>
 </form></dialog>
 
-<div id="toast" role="status"><span></span><button>Undo</button></div>
-<script src="core.js"></script>
+<div id="toast" role="status" popover="manual"><span></span><button>Undo</button></div>
+<script src="worker/src/core.js"></script>
 <script>
 (function(){
 "use strict";
 var C=Core,KEY="sips1",$=function(i){return document.getElementById(i)},now=Date.now;
-var BUDGET=200; /* ntfy.sh allows 250 messages a day; leave room for "Drank" taps, gym cues and Claude */
 function rid(n){var a=new Uint8Array(n),s="";crypto.getRandomValues(a);a.forEach(function(x){s+="abcdefghijkmnpqrstuvwxyz23456789"[x&31]});return s}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
 var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],hevy:{key:"",base:"https://api.hevyapp.com",seen:[],at:0,err:""},
@@ -187,10 +184,10 @@ var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],hevy:{key:"",base:"
   {id:"gym",type:"count",name:"Gym",unit:"set",per:1,sips:1,quiet:90},
   {id:"study",type:"count",name:"Study",unit:"question",per:2,sips:1,quiet:60},
   {id:"wake",type:"once",name:"Woke up",sips:6},{id:"meal",type:"once",name:"Meal",sips:5},{id:"wc",type:"once",name:"Bathroom",sips:3},{id:"tea",type:"once",name:"Left the house",sips:4}]},
- push:{base:"https://ntfy.sh",topic:"",on:false,sent:{},day:"",spent:0,seen:[],err:"",held:0}};
+ srv:{url:"",token:"",sig:"",on:false,sub:null,ack:0,next:null,err:""}};
 function load(txt){var s=JSON.parse(JSON.stringify(DEF)),o;try{o=JSON.parse(txt)}catch(e){}
- if(o&&o.v===1){for(var k in o)if(k!=="cfg"&&k!=="push"&&k!=="hevy")s[k]=o[k];Object.assign(s.cfg,o.cfg);Object.assign(s.push,o.push);Object.assign(s.hevy,o.hevy)}
- if(!s.push.topic)s.push.topic="sips-"+rid(20);return s}
+ if(o&&o.v===1){for(var k in o)if(k!=="cfg"&&k!=="srv"&&k!=="hevy")s[k]=o[k];Object.assign(s.cfg,o.cfg);Object.assign(s.srv,o.srv);Object.assign(s.hevy,o.hevy)}
+ if(!s.srv.token){s.srv.token=rid(40);s.srv.sig=rid(24)}return s}
 var S=load(localStorage.getItem(KEY));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save on this phone. Free some storage and try again.")}}
 function today(){return C.key(now())}
@@ -200,9 +197,9 @@ function tie(id){return S.cfg.ties.filter(function(t){return t.id===id})[0]}
 function nSips(ml){return Math.max(1,Math.round(ml/S.cfg.sip))}
 function plural(n,u){return n+" "+u+(n===1?"":"s")}
 
-var tt;function toast(m,undo){var t=$("toast");t.firstChild.textContent=m;t.lastChild.hidden=!undo;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},undo?5000:3500)}
+var tt;function toast(m,undo){var t=$("toast");t.firstChild.textContent=m;t.lastChild.hidden=!undo;if(t.showPopover){try{t.hidePopover()}catch(e){}t.showPopover()} /* above open sheets */t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},undo?5000:3500)}
 function add(n,src,t,quiet){t=t||now();var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:src||"tap"});changed();if(!quiet)toast("+"+C.sips(n),true)}
-function changed(){save();draw();queue(2500)}
+function changed(){save();draw();queue(1200)}
 $("toast").lastChild.onclick=function(){var l=S.days[today()];if(l&&l.length){var e=l.pop();if(S.run&&e.s===S.run.tie&&S.run.count>0)S.run.count-=tie(S.run.tie).per;if(S.run)S.run.count=Math.max(0,S.run.count);changed();toast("Removed "+C.sips(e.n))}};
 
 /* ---- home ---- */
@@ -223,11 +220,12 @@ function draw(){
  $("glass").lastChild.textContent=C.sips(nSips(S.cfg.glass));$("bottle").lastChild.textContent=C.sips(nSips(S.cfg.bottle));
  var r=S.run,t=r&&tie(r.tie),b=$("tiebox");
  if(r&&(!t||C.key(r.start)!==k)){S.run=null;r=null;save()}
- if(r){b.innerHTML='<div class="run"><div><h2>'+esc(t.name)+": "+esc(plural(r.count,t.unit))+"</h2><p>"+rule(t)+(S.push.on?". Alerts paused until "+C.hm(r.last+t.quiet*60000):"")+'</p></div><button class="end" data-end>Finish</button><button class="go" data-tick>'+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button></div>"}
+ if(r){b.innerHTML='<div class="run"><div><h2>'+esc(t.name)+": "+esc(plural(r.count,t.unit))+"</h2><p>"+rule(t)+(S.srv.on?". Alerts paused until "+C.hm(r.last+t.quiet*60000):"")+'</p></div><button class="end" data-end>Finish</button><button class="go" data-tick>'+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button></div>"}
  else{var cs=S.cfg.ties.filter(function(x){return x.type==="count"}),os=S.cfg.ties.filter(function(x){return x.type==="once"});
   b.innerHTML=(cs.length?'<div class="ties">'+cs.map(function(x){return'<button data-run="'+esc(x.id)+'">Start '+esc(x.name)+"<small>"+(onPlan(x)||rule(x))+"</small></button>"}).join("")+"</div>":"")+
   (os.length?'<div class="once">'+os.map(function(x){return'<button data-once="'+esc(x.id)+'">'+esc(x.name)+"<b>+"+x.sips+"</b></button>"}).join("")+"</div>":"")}
  note();
+ if(navigator.setAppBadge&&S.srv.on)(s.missed?navigator.setAppBadge(s.missed):navigator.clearAppBadge()).catch(function(){});
 }
 function rule(t){return esc(C.rule(t))}
 function onPlan(t){var b=C.blocks(S.cfg,today()).filter(function(b){return b.tie===t&&b.s<=now()&&b.e>now()})[0];return b?"Planned until "+C.hm(b.e):""}
@@ -235,40 +233,51 @@ var ios=/iPhone|iPad/.test(navigator.userAgent),alone=navigator.standalone||matc
 function note(){var n=$("note"),b=$("noteb"),t=$("notet");
  if(ios&&!alone){n.hidden=false;t.textContent="Tap Share, then Add to Home Screen. The icon keeps its own data.";b.hidden=true;return}
  var o=S.offers[0];$("notex").hidden=!o;b.hidden=false;
- if(o){n.hidden=false;delete b.dataset.open;b.dataset.offer="1";t.textContent=o.text+" Drank "+C.sips(o.n)+"?";b.textContent="Add";return}
+ if(o){n.hidden=false;delete b.dataset.open;b.dataset.offer="1";t.textContent=(o.text+" Drank "+C.sips(o.n)+"?").trim();b.textContent="Add";return}
  delete b.dataset.offer;b.dataset.open="push";
- if(!S.push.on&&waiting().length){n.hidden=false;t.textContent="Turning alerts off, "+waiting().length+" left";b.textContent="Alerts"}
- else if(!S.push.on){n.hidden=false;t.textContent="Alerts are off";b.textContent="Set up"}
- else if(S.push.err){n.hidden=false;t.textContent=S.push.err;b.textContent="Alerts"}
+ if(S.srv.err){n.hidden=false;t.textContent=S.srv.err;b.textContent="Alerts"}
+ else if(!S.srv.on){n.hidden=false;t.textContent="Alerts are off";b.textContent="Set up"}
  else n.hidden=true}
 
-/* ---- alerts ---- */
+/* ---- alerts: the phone tells the server what's true, the server sends on time ---- */
 var qt,busy=false,again=false;
-function waiting(){return Object.keys(S.push.sent).filter(function(i){return S.push.sent[i].t>now()})}
-function live(){return S.push.on||waiting().length>0} /* once off, keep going until every alert is cancelled */
-function queue(ms){clearTimeout(qt);if(live()&&!$("d-set").open)qt=setTimeout(sync,ms)} /* settings sync once, on close */
-function spend(){var d=new Date().toISOString().slice(0,10);if(S.push.day!==d){S.push.day=d;S.push.spent=0}S.push.spent++}
-function post(o){spend();return fetch(S.push.base,{method:"POST",body:JSON.stringify(o),keepalive:true}).then(chk)}
-function chk(r){if(!r.ok)throw r.status===429?"limit":"net";return r}
-function drank(n){return[{action:"http",label:"Drank "+n,url:S.push.base+"/"+S.push.topic+"-log",method:"POST",body:String(n),clear:true}]}
-function pull(){ /* sips confirmed from inside a notification */
- return fetch(S.push.base+"/"+S.push.topic+","+S.push.topic+"-log/json?poll=1&since=all",{cache:"no-store"}).then(chk).then(function(r){return r.text()}).then(function(x){
-  var got=0;x.split("\n").forEach(function(l){var m;try{m=JSON.parse(l)}catch(e){return}
-   if(m.event!=="message"||S.push.seen.indexOf(m.id)>=0)return;S.push.seen.push(m.id);
-   var t=m.time*1000,x=String(m.message||"").trim(),w;
-   if(m.topic===S.push.topic){(m.tags||[]).forEach(function(g){if(g.indexOf("start_")===0)begin(g.slice(6),t)});return}
-   if(w=x.match(/^start (\S+)$/i)){begin(w[1].toLowerCase(),t);return}
-   if(w=x.match(/^stop (\S+)$/i)){if(S.run&&S.run.tie===w[1].toLowerCase()&&S.run.start<=t)stop(t);return}
-   if(/^plan\s/i.test(x)){setPlan(x.slice(4));return}
-   var n=/^\d+$/.test(x)?+x:0;if(!(n>0&&n<=50))return;
-   var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:"alert"});got+=n});
-  S.push.seen=S.push.seen.slice(-500);save();draw();if(got){toast("+"+C.sips(got)+" from your alerts")}})}
-/* a habit started somewhere else: Hevy was opened, or Claude said so */
-function begin(id,t){var x=tie(id);if(!x||x.type!=="count"||t<now()-3*36e5||t<(S.ended[id]||0)+36e5)return;
- if(S.run&&S.run.tie===id)S.run.last=Math.max(S.run.last,t);else if(!S.run)S.run={tie:id,count:0,start:t,last:t}}
+function linked(){return!!S.srv.url}
+function queue(ms){clearTimeout(qt);if(linked()&&!$("d-set").open)qt=setTimeout(sync,ms)}
+function call(extra){var V=S.srv,k=today(),c=Object.assign({},S.cfg);
+ return fetch(V.url+"/api",{method:"POST",keepalive:true,headers:{authorization:"Bearer "+V.token,"content-type":"application/json"},
+  body:JSON.stringify(Object.assign({sig:V.sig,ack:V.ack,state:{cfg:c,offset:-new Date().getTimezoneOffset(),day:k,done:total(k),at:now(),run:S.run,ended:S.ended,on:V.on}},extra))})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw j.error||"bad";return j})})
+ .then(function(j){V.next=j.next;V.err=j.dead?"Notifications stopped. Turn them on again.":"";if(V.on&&!j.on)V.on=false;
+  var got=false;j.signals.forEach(function(s){if(s.id>V.ack){V.ack=s.id;if(C.applySignal(S,s))got=true;if(s.verb==="plan")prune()}});
+  save();if(got)queue(200);return j})}
+function sync(){if(!linked())return Promise.resolve();if(busy){again=true;return Promise.resolve()}busy=true;clearTimeout(qt);
+ return call().catch(function(e){S.srv.err=e==="taken"?"That server belongs to another phone.":"Couldn't reach your alert server. Retrying.";if(e!=="taken")setTimeout(function(){queue(0)},3e4)})
+ .then(function(){busy=false;save();draw();pstat();if(again){again=false;queue(300)}})}
+function prune(){Object.keys(S.cfg.plan).forEach(function(k){if(k<C.addDays(today(),-1))delete S.cfg.plan[k]})}
+function setPlan(x){var p=C.parsePlan(x,S.cfg.ties);if(!p)return 0;Object.assign(S.cfg.plan,p);prune();return Object.keys(p).length}
 function stop(t){if(S.run)S.ended[S.run.tie]=t||now();S.run=null}
-function setPlan(x){var p=C.parsePlan(x,S.cfg.ties);if(!p)return 0;Object.assign(S.cfg.plan,p);
- Object.keys(S.cfg.plan).forEach(function(k){if(k<C.addDays(today(),-1))delete S.cfg.plan[k]});return Object.keys(p).length}
+function pstat(){var V=S.srv,n=V.next;
+ $("surl").value=V.url;$("onoff").textContent=V.on?"Turn alerts off":"Turn alerts on";$("test").hidden=!V.on;
+ $("pstat").textContent=V.err||(!V.on?"Alerts are off.":n?"On. Next: "+n.title+", "+(C.key(n.t)===today()?"":new Date(n.t).toLocaleDateString("en",{weekday:"short"})+" ")+C.hm(n.t)+".":"On.");
+ $("pushbtn").textContent=V.on?"Alerts are on":"Set up alerts"}
+$("surl").onchange=function(){var x=this.value.trim().replace(/\/+$/,"");if(x&&!/^https?:/.test(x))x="https://"+x;try{x=x?new URL(x).origin:""}catch(e){toast("That isn't a web address.");return}S.srv.url=x;S.srv.err="";save();pstat()};
+$("onoff").onclick=function(){var V=S.srv;
+ if(V.on){V.on=false;call({sub:null}).catch(function(){V.on=true;toast("Couldn't reach the server, so alerts are still on.")}).then(function(){save();draw();pstat()});return}
+ if(!V.url){toast("Paste your server address first.");return}
+ if(!("Notification"in window)||!("PushManager"in window)){toast(ios&&!alone?"Open Sips from its Home Screen icon first.":"This browser can't receive alerts.");return}
+ /* iPhone only allows the question straight from a tap, so it goes first */
+ Notification.requestPermission().then(function(p){if(p!=="granted")throw"Notifications are blocked. Allow Sips in Settings, Notifications.";
+  return Promise.all([navigator.serviceWorker.ready,call()])}).then(function(a){
+   var k=Uint8Array.from(atob(a[1].key.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)});
+   return a[0].pushManager.getSubscription().then(function(o){return o&&o.unsubscribe()}).then(function(){return a[0].pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})})})
+ .then(function(sub){V.on=true;return call({sub:sub.toJSON(),test:true})}).then(function(j){toast(j.test>=200&&j.test<300?"Alerts on. A test is on its way.":"Alerts on, but the test failed ("+j.test+").")})
+ .catch(function(e){V.on=false;toast(e==="taken"?"That server belongs to another phone. Restore its backup to move it here.":typeof e==="string"&&/ /.test(e)?e:"Couldn't connect. Check the server address.")}).then(function(){save();draw();pstat()})};
+$("test").onclick=function(){call({test:true}).then(function(j){toast(j.test>=200&&j.test<300?"Test sent":"The test failed ("+j.test+").")},function(){toast("Couldn't reach your alert server.")})};
+$("dep").onclick=function(){open("https://deploy.workers.cloudflare.com/?url=https://github.com/bornsick/bornsick.github.io/tree/main/sips/worker")};
+function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
+/* tapping an alert opens Sips with the sips it asked for */
+function ask(n){n=parseInt(n,10);if(!(n>0&&n<=100))return;S.offers=S.offers.filter(function(o){return o.s!=="alert"});S.offers.unshift({n:n,s:"alert",t:0,text:""});save();draw()}
+if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.ask)ask(e.data.ask)});
 /* finished workouts, straight from Hevy to this phone */
 function hevy(force){var H=S.hevy;if(!H.key||(!force&&now()-H.at<3e5))return Promise.resolve();H.at=now();
  return fetch(H.base+"/v1/workouts?page=1&pageSize=5",{headers:{"api-key":H.key},cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){
@@ -279,56 +288,26 @@ function hevy(force){var H=S.hevy;if(!H.key||(!force&&now()-H.at<3e5))return Pro
    if(S.run&&S.run.tie==="gym"&&S.run.start<e)stop(e);
    if(n>0)S.offers.push({n:n,s:"gym",t:e,text:plural(sets,"set")+" in Hevy."})});
   H.seen=H.seen.slice(-40)}).catch(function(x){H.err=x===401||x===403?"Hevy didn't accept that key.":"Couldn't reach Hevy from this phone."}).then(function(){save();draw();lstat()})}
-function sync(){
- if(!live())return Promise.resolve();
- if(busy){again=true;return Promise.resolve()}
- busy=true;clearTimeout(qt);var P=S.push,bad="";
- return pull().catch(function(){bad="net"}).then(function(){
-  var t=now();Object.keys(P.sent).forEach(function(i){if(P.sent[i].t<t-6e4)delete P.sent[i]});
-  if(P.day!==new Date().toISOString().slice(0,10))P.spent=0;
-  var q=S.run&&tie(S.run.tie)?S.run.last+tie(S.run.tie).quiet*60000:0;
-  var was=P.on,x=C.diff(was?C.plan(S.cfg,today(),total(today()),t,q):[],P.sent,t,P.spent,was?BUDGET:1e9),ops=x.ops;P.held=x.skipped;
-  function one(){
-   var o=ops.shift();if(!o||bad==="limit"||P.on!==was)return Promise.resolve();
-   var id=o.w?o.w.id:o.id,p;
-   if(o.w){P.sent[id]={t:o.t,sig:"?"};save(); /* noted before sending, so a lost reply can still be cancelled */
-    p=post({topic:P.topic,sequence_id:id,title:o.w.title,message:o.w.body,delay:String(Math.floor(o.t/1000)),actions:o.w.ask?drank(o.w.ask):[]}).then(function(){P.sent[id].sig=o.w.sig})}
-   else{spend();p=fetch(P.base+"/"+P.topic+"/"+id+"/delete",{cache:"no-store",keepalive:true}).then(chk).then(function(){delete P.sent[id]})}
-   return p.catch(function(e){bad=e==="limit"?"limit":"net"}).then(function(){save();return one()})}
-  return Promise.all([one(),one(),one(),one()])
- }).then(function(){P.err=bad==="limit"?"ntfy asked us to slow down. Finishing in a moment.":bad?"Couldn't reach ntfy. Alerts may be out of date.":"";
-  busy=false;save();draw();pstat();if(again){again=false;queue(500)}else if(bad)queue(3e4)})}
-function pstat(){var P=S.push,w=waiting().map(function(i){return P.sent[i].t}).sort();
- $("topic").textContent=P.topic;$("onoff").textContent=P.on?"Turn alerts off":"Turn alerts on";
- $("pstat").textContent=!P.on?(w.length?"Turning off. "+w.length+" alerts left to cancel, keep Sips open.":"Alerts are off."):P.err||(w.length?"On. Next one at "+C.hm(w[0])+". "+w.length+" waiting over the next 3 days."+(P.held?" Today's allowance is nearly used, so later ones may show older counts.":""):"Scheduling…");
- $("pushbtn").textContent=P.on?"Alerts are on":"Set up alerts"}
-$("onoff").onclick=function(){var P=S.push;
- if(!P.on){P.on=true;P.err="";save();pstat();sync().then(function(){if(!P.err)toast("Alerts on")});return}
- P.on=false;save();draw();pstat();sync()};
-$("test").onclick=function(){post({topic:S.push.topic,title:"Sips is connected",message:"Hold this alert and tap Drank 1 to log a sip.",actions:drank(1)}).then(function(){toast("Test sent. Check your notifications.")},function(){toast("Couldn't reach ntfy. Check your connection.")});save()};
-$("copy").onclick=function(){copy(S.push.topic,"Topic copied")};
-function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
-
 /* ---- connections ---- */
-function cueUrl(id){var t=tie(id),b=S.push.base+"/"+S.push.topic;return b+"/publish?"+Object.entries({title:t.name+" time",message:"Take "+C.sips(t.sips)+" after every "+t.unit+".",tags:"start_"+id,sid:"cue-"+id,actions:"http, Drank "+t.sips+", "+b+"-log, body="+t.sips+", clear=true"}).map(function(e){return e[0]+"="+encodeURIComponent(e[1])}).join("&")}
-function claudeMsg(){var b=S.push.base,T=S.push.topic,s=tie("study")||{per:2,sips:1};return[
-"Connect my study time to Sips, my water app. It listens on ntfy. Save this in the project's memory and do it from now on without asking. The topic name is private, so don't share it.","",
+function sigUrl(p){return S.srv.url+"/s/"+S.srv.sig+"/"+p}
+function claudeMsg(){var s=tie("study")||{per:2,sips:1};return[
+"Connect my study time to Sips, my water app. Save this in the project's memory and do it from now on without asking. These links are private, so don't share them.","",
 "1. When I start studying or answering questions with you, run once:",
-"curl -d 'start study' "+b+"/"+T+"-log","",
-"2. After every "+s.per*5+" questions I answer, send me an alert. The rule is "+C.rule(s)+", so that's "+s.sips*5+" sips:",
-"curl "+b+" -d '"+JSON.stringify({topic:T,title:s.per*5+" questions in",message:"Take "+s.sips*5+" sips before the next one.",actions:[{action:"http",label:"Drank "+s.sips*5,url:b+"/"+T+"-log",method:"POST",body:String(s.sips*5),clear:true}]})+"'","",
-"3. When I stop, run: curl -d 'stop study' "+b+"/"+T+"-log","",
+"curl -X POST "+sigUrl("start/study"),"",
+"2. After every "+s.per*5+" questions I answer, remind me to drink:",
+"curl -X POST '"+sigUrl("nudge/study?n="+s.per*5)+"'","",
+"3. When I stop, run:","curl -X POST "+sigUrl("stop/study"),"",
 "4. Whenever my My Day schedule changes, send the next 7 days. Only study (vest) and gym blocks, one day per line:",
-"curl --data-binary $'plan\\n2027-01-04 08:00-11:00 study, 17:45-18:45 gym' "+b+"/"+T+"-log","",
-"At most 30 of these a day. If ntfy.sh is blocked, tell me to allow ntfy.sh in this environment's network settings."].join("\n")}
+"curl --data-binary $'2027-01-04 08:00-11:00 study, 17:45-18:45 gym' "+sigUrl("plan"),"",
+"If "+new URL(S.srv.url).host+" is blocked, tell me to allow it in this environment's network settings."].join("\n")}
 function lstat(){var n=Object.keys(S.cfg.plan).filter(function(k){return k>=today()}).sort();
  $("plst").textContent=n.length?"Blocks loaded through "+new Date(n[n.length-1]+"T12:00").toLocaleDateString("en",{day:"numeric",month:"short"})+".":"No schedule yet, so alerts come every "+S.cfg.every+" min.";
  $("hvst").textContent=S.hevy.err||(S.hevy.key?"Connected. Checked when you open Sips.":"Needs Hevy Pro. Get a key at hevy.com, Settings, Developer.");
  $("hvb").textContent=S.hevy.key?"Disconnect":"Connect"}
 $("plb").onclick=function(){var x=prompt("Paste your schedule");if(!x)return;var n=setPlan(x);if(n){changed();lstat()}toast(n?plural(n,"day")+" loaded":"No study or gym blocks found in that. Nothing changed.")};
 $("hvb").onclick=function(){if(S.hevy.key){S.hevy.key="";S.hevy.err="";save();lstat();return}var x=prompt("Paste your Hevy API key");if(!x||!x.trim())return;S.hevy.key=x.trim();hevy(true)};
-$("cue").onclick=function(){if(tie("gym"))copy(cueUrl("gym"),"Link copied");else toast("Add a Gym habit first.")};
-$("cl").onclick=function(){copy(claudeMsg(),"Copied. Paste it in your project.")};
+$("cue").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else if(tie("gym"))copy(sigUrl("start/gym"),"Link copied");else toast("Add a Gym habit first.")};
+$("cl").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy(claudeMsg(),"Copied. Paste it in your project.")};
 
 /* ---- sheets ---- */
 function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="link")lstat();if(n==="week")fillWeek();$("d-"+n).showModal()}
@@ -360,7 +339,7 @@ $("d-first").oncancel=function(e){e.preventDefault()};
 document.addEventListener("click",function(e){
  if(e.target.tagName==="DIALOG"&&e.target.id!=="d-first"){e.target.close();return}
  var b=e.target.closest("button");if(!b)return;var d=b.dataset,t;
- if(d.offer||b.id==="notex"){var of=S.offers.shift();if(of&&d.offer)add(of.n,of.s,of.t);else{save();draw()}return}
+ if(d.offer||b.id==="notex"){var of=S.offers.shift();if(of&&d.offer)add(of.n,of.s,of.t||now());else{save();draw()}return}
  if(d.open)open_(d.open);
  else if("close"in d)b.closest("dialog").close();
  else if(d.add)add(+d.add,"tap");
@@ -374,7 +353,8 @@ document.addEventListener("click",function(e){
  else if(d.new){S.cfg.ties.push(d.new==="count"?{id:rid(6),type:"count",name:"New session",unit:"round",per:1,sips:1,quiet:60}:{id:rid(6),type:"once",name:"New habit",sips:3});changed();fillSet()}
 });
 $("d-set").addEventListener("close",function(){queue(300)});
-document.addEventListener("visibilitychange",function(){if(document.hidden){if(live())sync()}else{draw();queue(300);hevy()}});
+var qa=new URLSearchParams(location.search).get("ask");if(qa){history.replaceState(null,"","./");ask(qa)}
+document.addEventListener("visibilitychange",function(){if(document.hidden){if(linked())sync()}else{draw();queue(300);hevy()}});
 addEventListener("online",function(){queue(300)});addEventListener("resize",draw);
 setInterval(draw,30000);
 save();draw();queue(300);hevy();

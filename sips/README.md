@@ -8,26 +8,27 @@ Water tracker that ties sips to things you already do, and alerts you when nothi
 
 ## How alerts work
 
-GitHub Pages can't push, so the app schedules alerts up to 3 days ahead on [ntfy.sh](https://ntfy.sh) and replaces
-the ones that changed whenever you log. The ntfy app shows them. No account or server of our own.
+`worker/` is a small private server on Cloudflare's free plan. The phone sends it the goal, schedule, today's count and any
+running session each time something changes. It works out the next alert, sets an alarm, and sends a Web Push that Sips shows.
+Both sides run the same `worker/src/core.js`.
 
-- Counts are as of the last time Sips synced. Tapping "Drank" inside an alert is picked up when Sips next opens; ntfy keeps those taps 12 hours.
-- Don't open Sips for 3 days and the alerts run out.
-- ntfy.sh allows 250 messages a day and short bursts of about 60 requests. The app stops at 200 and retries when throttled.
-- The topic name is random and works as the password. It is generated on the phone and is not in this repo.
+- iPhone needs iOS 16.4 or later and Sips opened from its Home Screen icon.
+- The first phone to connect owns the server. Its secret stays on the phone and in backups. To move phones, restore the backup.
+- Tapping an alert opens Sips and asks "Drank 5 sips?".
+- Why not ntfy.sh: it blocks requests from github.io pages, and its free quota is shared by everyone on the same IP address.
+
+Deploy: the button in Sips, or `cd sips/worker && npm install && npx wrangler deploy`.
 
 ## Knowing what you're doing
 
 - **Schedule**: paste lines like `2027-01-04 08:00-11:00 study, 17:45-18:45 gym`. Planned blocks get a start alert, silence, and an end alert.
-- **Gym cue**: an iPhone automation opens a link when Hevy opens. It sends the cue and starts the Gym session in Sips.
+- **Gym cue**: an iPhone automation opens a link when Hevy opens. First open of a workout cues you and pauses hourly alerts; later opens keep them paused.
 - **Hevy**: with an API key (Hevy Pro, kept on the phone, left out of backups) Sips reads finished workouts and offers the sips. Hevy doesn't report a workout until it's finished.
-- **Inbox**: the `<topic>-log` topic takes `5` (sips), `start study`, `stop study`, or `plan` followed by schedule lines. Claude uses this.
-
-A start signal updates the Sips session when Sips next opens; it doesn't cancel alerts already scheduled. The schedule does that ahead of time.
+- **Claude**: `POST /s/KEY/start/study`, `/stop/study`, `/nudge/study?n=10`, `/plan`. That key can't read anything.
 
 ## Pacing
 
-`core.js` holds all of it. The goal is split evenly over slots from 10 min after waking to 1 h before bed. Missed sips carry
+`worker/src/core.js` holds all of it. The goal is split evenly over slots from 10 min after waking to 1 h before bed. Missed sips carry
 forward, but one alert never asks for more than double its share or 700 ml an hour.
 
 Tests: `node sips/tests.js`
