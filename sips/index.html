@@ -63,6 +63,7 @@ input,select{font-size:17px;color:var(--ink);background:var(--fill);border:1px s
 input::placeholder{color:var(--mut);opacity:1}input:user-invalid{border-color:var(--del)}
 .pri{background:var(--act);color:var(--onact);min-height:54px;font-size:17px}
 .row{display:flex;gap:8px;align-items:end}.row>*{flex:1}.row .pri{min-height:50px}
+.txt{background:none;color:var(--mut);text-decoration:underline;text-underline-offset:3px}.how{gap:6px;color:var(--mut)}.how li{display:block;font-weight:500}.how li::before{content:counter(s) ". ";font-weight:700;color:var(--ink)}
 .nav{display:grid;gap:8px}.nav button{display:flex;justify-content:space-between;align-items:center;min-height:56px;text-align:left}.nav span{font-weight:500;color:var(--mut)}
 ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{display:grid;gap:12px;counter-increment:s}li h3::before{content:counter(s) ". "}
 .te{display:grid;gap:8px;padding-bottom:16px}.te .row{align-items:center}
@@ -84,6 +85,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
 #toast:not(:popover-open){display:none}
 @media(prefers-color-scheme:dark){#toast{background:#EEF4E8;color:#23301F}}
 #toast.on{transform:translate(-50%,0)}#toast span{padding:10px 12px 10px 0}#toast button{background:none;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+@media(max-height:600px){#d-first p{display:none}#d-first .deck{padding-top:18px;padding-bottom:4px}#d-first .cactus{min-height:130px;margin-top:12px}}
 @media(max-width:350px){input,select{padding:0 9px;font-size:16px}}
 @media(max-height:700px){#say{font-size:33px;padding-top:2px}#say.long{font-size:27px}#sub{font-size:16px;padding-top:2px;min-height:24px}.cactus{margin-top:4px}.main{min-height:60px;font-size:21px}.deck{gap:10px;padding-top:16px;border-radius:24px 24px 0 0}.bar{height:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -112,6 +114,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
     <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
     <div class="f"><label>Wake up<input name="wake" type="time" required></label><label>Go to sleep<input name="sleep" type="time" required></label></div>
     <button class="main">Start</button>
+    <button type="button" class="txt" id="had">Had Sips before? Restore it</button>
   </div>
 </form></dialog>
 
@@ -130,7 +133,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
   <h3>Habits</h3><p>Sessions pause your alerts while they run. One-tap habits log their sips.</p>
   <div id="ties"></div>
   <div class="row"><button data-new="count">Add session</button><button data-new="once">Add one-tap</button></div>
-  <h3>Backup</h3><p>Your sips live on this phone. Deleting the app icon deletes them.</p>
+  <h3>Backup</h3><p id="bst"></p>
   <div class="row"><button id="exp">Copy backup</button><button id="imp">Restore</button></div>
 </div></dialog>
 
@@ -142,21 +145,27 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
     <li><h3>Paste its address</h3><input id="surl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="sips-alerts.you.workers.dev" aria-label="Server address"></li>
     <li><h3>Allow notifications</h3><button class="pri" id="onoff"></button><button id="test">Send a test</button><p>Use a Focus while you train or study? Allow Sips in it, or iPhone hides these.</p></li>
   </ol>
-  <p>The server knows your goal, your habits, today's sips, your time zone and any running session. It has no name or email.</p>
+  <h3>How your cactus talks</h3><p id="vst"></p>
+  <label>Tone<select id="voice"><option value="auto">Whatever works on me</option><option value="sweet">Sweet</option><option value="deadpan">Deadpan</option><option value="dramatic">Dramatic</option><option value="plain">Just the facts</option></select></label>
+  <p>The server knows your goal, your habits, your sips, your time zone and any running session. It has no name or email.</p>
 </div></dialog>
 
 <dialog id="d-link"><div class="sh">
   <div class="hd"><h2>Connections</h2><button data-close>Done</button></div>
-  <p>Set these up once. After that, your day, gym and study start by themselves. Turn on alerts first.</p>
+  <p>Turn on alerts first. Then set up the ones you want, once. They all work the same way.</p>
+  <ol class="how"><li>In the Shortcuts app, open Automation and tap +.</li><li>Pick what starts it, from below, then Run Immediately.</li><li>Add “Get Contents of URL” and paste the link.</li></ol>
   <h3>Waking up</h3><p id="wst" role="status"></p>
-  <p><b>Your day starts when you stop your alarm.</b> In the Shortcuts app: Automation, +, Alarm, Is Stopped, your alarm, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cuw">Copy wake-up link</button>
-  <p><b>No alarm that day?</b> It starts when you open Sips, or 2 hours after your usual time.</p>
-  <p><b>It ends at your usual bedtime.</b> To end it whenever you go to bed, do the same with your Sleep Focus, When Turning On.</p><button id="cus">Copy bedtime link</button>
+  <p><b>Pick Alarm, Is Stopped.</b> Your day starts when you stop your alarm. No alarm that day? It starts when you open Sips, or 2 hours after your usual time.</p><button id="cuw">Copy wake-up link</button>
+  <p><b>Pick Sleep Focus, When Turning On</b> to end the day when you go to bed. Without it, the day ends at your usual bedtime.</p><button id="cus">Copy bedtime link</button>
   <h3>Gym</h3><p id="gst" role="status"></p>
-  <p><b>Starts when you open Hevy.</b> In the Shortcuts app: Automation, +, App, Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cue">Copy start link</button>
-  <p><b>Ends when you save the workout.</b> Sips sees it within 4 minutes and brings in your set count. Needs a Hevy Pro key from hevy.com, Settings, Developer. It's kept on your alert server.</p><p id="hvst" role="status"></p><button id="hvb"></button>
+  <p><b>Pick App, Hevy, Is Opened.</b> Gym starts when you open Hevy.</p><button id="cue">Copy start link</button>
+  <p><b>It ends when you save the workout.</b> Sips sees it within 4 minutes and brings in your set count. Needs a Hevy Pro key from hevy.com, Settings, Developer. It's kept on your alert server.</p><p id="hvst" role="status"></p><button id="hvb"></button>
   <h3>Study</h3><p id="sst" role="status"></p>
   <p><b>Starts with your first question in the Claude chat</b> and ends when you stop. Paste this message in the chat once.</p><button id="cl">Copy message for Claude</button>
+  <h3>Scroll toll</h3><p id="tst" role="status"></p>
+  <p><b>Pick App, Is Opened, and the apps that eat your time.</b> Opening one costs a sip, at most every 20 minutes. Never at night, at the gym or while you study.</p><button id="cut">Copy toll link</button>
+  <h3>Leaving home</h3><p id="lvst" role="status"></p>
+  <p><b>Pick Leave and your home.</b> Sips asks if you have your bottle. Your iPhone notices once you're a little way from the door, and may ask before it runs this one.</p><button id="cul">Copy leaving link</button>
 </div></dialog>
 
 <dialog id="d-week"><div class="sh">
@@ -179,7 +188,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
 var C=Core,KEY="sips1",$=function(i){return document.getElementById(i)},now=Date.now;
 function rid(n){var a=new Uint8Array(n),s="";crypto.getRandomValues(a);a.forEach(function(x){s+="abcdefghijkmnpqrstuvwxyz23456789"[x&31]});return s}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
-var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],auto:{},taps:[],tap:null,won:null,hevy:{on:false,err:""},
+var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],auto:{},taps:[],tolls:[],paid:0,tap:null,won:null,hevy:{on:false,err:""},
  cfg:{goal:3,sip:40,wake:"08:00",sleep:"23:00",every:60,glass:250,bottle:500,ties:[
   {id:"gym",type:"count",name:"Gym",unit:"set",per:1,sips:1,quiet:90},
   {id:"study",type:"count",name:"Study",unit:"question",per:2,sips:1,quiet:60},
@@ -206,13 +215,18 @@ $("toast").lastChild.onclick=function(){var l=S.days[today()];if(l&&l.length){va
 /* Alerts you tapped. The service worker leaves them in a small inbox, because the app may not be open yet. */
 function inbox(){if(!("caches"in window))return Promise.resolve();return caches.open("sips-inbox").then(function(c){return c.keys().then(function(l){return Promise.all(l.map(function(q){
  return c.match(q).then(function(r){return r.json()}).then(tapped).catch(function(){}).then(function(){return c.delete(q)})}))})}).catch(function(){})}
-function tapped(a){if(!S.ready||!(a.n>0)||S.taps.indexOf(a.key)>=0)return;S.taps=S.taps.concat(a.key).slice(-20);
+function tapped(a){if(!S.ready||!(a.n>0)||S.taps.indexOf(a.key)>=0)return;S.taps=S.taps.concat(a.key).slice(-60);
  if(C.key(a.t)!==C.key(a.at)){save();return} /* yesterday's alert: just open the app */
  S.offers=S.offers.filter(function(o){return o.s!==a.s});
  /* already logged some with the buttons since that alert came: only add the rest */
  var n=a.n-evs(C.key(a.t)).reduce(function(x,e){return x+(e.t>a.at?e.n:0)},0);if(n>0)add(n,a.s,a.t,true,a.key);else changed()}
 function untap(){var x=S.tap,l=x&&S.days[x.k];S.tap=null;if(l)S.days[x.k]=l.filter(function(e){return e.a!==x.key});changed()}
 if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data==="tap")inbox()});
+
+/* Scroll tolls you didn't tap. You may well have paid them, so Sips asks once, when you're back here.
+   A sip within 20 minutes counts as paid. */
+function unpaid(){var k=today(),l=evs(k);return S.tolls.filter(function(t){return C.key(t)===k&&t>S.paid&&now()-t>12e5&&S.taps.indexOf("t"+t)<0&&!l.some(function(e){return e.t>=t&&e.t-t<=12e5})})}
+function tollOffer(){var u=unpaid(),n=u.length;return n?{n:n,s:"toll",t:u[n-1],text:(n===1?"Your scroll toll at ":"Your scroll tolls since ")+C.hm(u[0])}:null}
 
 /* ---- home ---- */
 function flavour(id){return id==="gym"||id==="study"?id:"plain"}
@@ -223,7 +237,7 @@ function put(el,h){el.hidden=!h;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML
 /* one thing to do at a time: the headline says it, the big button does it */
 function draw(){
  if(C.expire(S,now()))save();
- var k=today(),d=total(k),s=C.status(S.cfg,k,d,now()),g=s.goal,r=S.run,t=r&&tie(r.tie),o=S.offers[0],ow=owed(),R,say,big,h="";
+ var k=today(),d=total(k),s=C.status(S.cfg,k,d,now()),g=s.goal,r=S.run,t=r&&tie(r.tie),o=S.offers[0]||tollOffer(),ow=owed(),R,say,big,h="";
  if(r&&!t){S.run=r=null;save()}
 /* where we are in the day decides what the cactus is up to */
  var c=S.cfg,D=C.hours(c,k),wait=c.wait&&!(c.up&&c.up.k===k),late=now()>=C.at(k,D.s)||!!(c.down&&c.down.k===k&&now()>=c.down.t),early=now()<C.at(k,D.w),night=late||now()<C.at(k,Math.min(D.w,C.mins(c.wake))-120);
@@ -269,34 +283,47 @@ function note(){var row=function(t,b,o){return"<div>"+esc(t)+"</div>"+(b?'<butto
  if(!S.srv.on)return row("Alerts are off","Set up","push");
  if(S.srv.old)return row("Your alert server needs an update","How","push");
  var m=links().filter(function(i){return!S.auto[i]}).map(function(i){return i==="wake"?"alarm":tie(i).name.toLowerCase()}),z=m.length;
+ if(!(z&&!S.hush)&&j_bak()&&!S.srv.kept&&Object.keys(S.days).length>1)return'<div>Save your restore code, in case you lose this icon</div><button data-code>Copy</button>';
  return z&&!S.hush?row("Your "+(z>1?m.slice(0,-1).join(", ")+" and "+m[z-1]+" aren't":m[0]+" isn't")+" connected","Connect","link"):""}
+function j_bak(){return S.srv.on&&S.srv.bak&&S.srv.bak.t}
 function links(){return["wake","gym","study"].filter(function(i){return i==="wake"||tie(i)})}
 
 /* ---- alerts: the phone tells the server what's true, the server sends on time ---- */
 var qt,busy=false,again=false;
 function linked(){return!!S.srv.url}
 function queue(ms){clearTimeout(qt);if(linked()&&!$("d-set").open)qt=setTimeout(sync,ms)}
-function call(extra){var V=S.srv,k=today(),c=Object.assign({tapped:S.taps.length>4},S.cfg),on=V.on;
- return fetch(V.url+"/api",{method:"POST",keepalive:true,headers:{authorization:"Bearer "+V.token,"content-type":"application/json"},
+/* A copy goes to your alert server: today and yesterday whenever they change, everything if the server has less than we do. */
+var kept="",whole=false;
+function backup(all){var m={},d={},k=today();for(var x in S)if(x!=="days"&&x!=="srv"&&x!=="run"&&x!=="offers")m[x]=S[x];
+ if(all)d=S.days;else[C.addDays(k,-1),k].forEach(function(x){if(S.days[x])d[x]=S.days[x]});return{m:m,d:d,all:!!all}}
+function call(extra){var b=backup(),s=JSON.stringify(b);if(S.ready&&s!==kept)extra=Object.assign({bak:b},extra);
+ return post(extra).then(function(j){if(extra&&extra.bak)kept=s;
+  if(j.bak&&S.ready&&!whole&&Object.keys(S.days).length>j.bak.n){whole=true;post({bak:backup(true)},true).catch(function(){whole=false})}return j})}
+function post(extra,big){var V=S.srv,k=today(),c=Object.assign({tapped:S.taps.length>4},S.cfg),on=V.on;
+ return fetch(V.url+"/api",{method:"POST",keepalive:!big, /* iPhone refuses keepalive over 64 KB */
+  headers:{authorization:"Bearer "+V.token,"content-type":"application/json"},
   body:JSON.stringify(Object.assign({sig:V.sig,ack:V.ack,state:{cfg:c,offset:-new Date().getTimezoneOffset(),day:k,done:total(k),at:now(),last:evs(k).reduce(function(a,v){return Math.max(a,v.t)},0),gym:evs(k).filter(function(v){return v.s==="gym"}).map(function(v){return[v.t,v.n]}),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,run:S.run,ended:S.ended,on:V.on}},extra))})
  .then(function(r){return r.json().then(function(j){if(!r.ok)throw j.error||"bad";return j})})
- .then(function(j){V.next=j.next;V.key=j.key;V.got=j.got;V.old=V.on&&!(j.v>=2);var bad=j.dead?["Alerts stopped working","Turn them on again below."]:!V.on?0:"Notification"in window&&Notification.permission==="denied"?["Alerts are blocked","Open iPhone Settings, Notifications, Sips and allow them."]:j.lost>1?["The last "+j.lost+" alerts didn't arrive","If this phone was online, reconnect below."]:0;V.err=bad?bad[0]:"";V.tip=bad?bad[1]:"";if(on&&V.on&&!j.on)V.on=false; /* only if we already claimed to be on when we asked */
+ .then(function(j){V.next=j.next;V.key=j.key;V.got=j.got;V.old=V.on&&!(j.v>=2);V.voice=j.voice;if(j.bak)V.bak=j.bak;for(var h in j.heard)S.auto[h]=j.heard[h];var bad=j.dead?["Alerts stopped working","Turn them on again below."]:!V.on?0:"Notification"in window&&Notification.permission==="denied"?["Alerts are blocked","Open iPhone Settings, Notifications, Sips and allow them."]:j.lost>1?["The last "+j.lost+" alerts didn't arrive","If this phone was online, reconnect below."]:0;V.err=bad?bad[0]:"";V.tip=bad?bad[1]:"";if(on&&V.on&&!j.on)V.on=false; /* only if we already claimed to be on when we asked */
   if(j.hevy!==undefined){S.hevy.on=j.hevy;S.hevy.err=j.hevyErr==="key"?"Hevy didn't accept that key.":j.hevyErr?"Hevy isn't answering. Trying again soon.":""}
   var got=false;j.signals.forEach(function(s){if(s.id>V.ack){V.ack=s.id;if(heard(s))got=true}});
   save();if(got)queue(200);return j})}
 function sync(){if(!linked())return Promise.resolve();if(busy){again=true;return Promise.resolve()}busy=true;clearTimeout(qt);
- return call().catch(function(e){S.srv.err=e==="taken"?"That server belongs to another phone":"Can't reach your alert server";S.srv.tip=e==="taken"?"":"Sips keeps trying.";if(e!=="taken")setTimeout(function(){queue(0)},3e4)})
+ return call().catch(function(e){S.srv.err=e==="taken"?"That server belongs to another phone":"Can't reach your alert server";S.srv.tip=e==="taken"?"If it's yours, restore it with your restore code in Settings.":"Sips keeps trying.";if(e!=="taken")setTimeout(function(){queue(0)},3e4)})
  .then(function(){busy=false;save();draw();pstat();if(again){again=false;queue(300)}})}
 /* a session started, moved on or ended outside Sips */
 function heard(s){var g=tie(s.tie),ch;
  if(s.verb==="wake"||s.verb==="sleep"){S.auto[s.verb]=s.t;s.drank=s.drank||evs(C.key(s.t)).some(function(e){return e.t<s.t});return C.applySignal(S,s)}
+ if(s.verb==="toll"||s.verb==="leave"){(s.l||[]).forEach(function(t){if(S.tolls.indexOf(t)<0)S.tolls.push(t)});S.tolls=S.tolls.filter(function(t){return C.key(t)===today()});return C.applySignal(S,s)}
  if(!g)return false;if(s.verb!=="done")S.auto[s.tie]=s.t;
  ch=C.applySignal(S,s);
  if(s.verb==="done"&&C.key(s.t)===today()){var hd=had(s.tie,s.start),n=C.tieSips(g,s.n)-hd;if(n>0)S.offers.push({n:n,s:s.tie,t:s.t,text:plural(s.n,g.unit)+" in Hevy"+(hd?", "+C.sips(hd)+" logged.":".")});ch=true}
  return ch}
 function stop(t){var r=S.run;if(r&&(r.count||r.sip||r.opens!==1))S.ended[r.tie]=t||now();S.run=null}
 function when(t){return(C.key(t)===today()?"":new Date(t).toLocaleDateString("en",{weekday:"short"})+" ")+C.hm(t)}
-function pstat(){var V=S.srv,n=V.next;
+function pstat(){var V=S.srv,n=V.next,vs=V.voice||{},nm={sweet:"Sweet",deadpan:"Deadpan",dramatic:"Dramatic",plain:"Just the facts"},l=Object.keys(nm).filter(function(x){return vs[x]&&vs[x][0]}),all=l.reduce(function(a,x){return a+vs[x][0]},0);
+ $("voice").value=S.cfg.voice||"auto";l.sort(function(a,b){return vs[b][1]/vs[b][0]-vs[a][1]/vs[a][0]});
+ $("vst").textContent=all<12?"It tries different tones and keeps the ones you answer.":"Alerts you answered within half an hour: "+l.map(function(x,i){return(i?nm[x].toLowerCase():nm[x])+" "+vs[x][1]+" of "+vs[x][0]}).join(", ")+".";
  $("surl").value=V.url;$("onoff").textContent=V.on?"Turn alerts off":"Turn alerts on";$("test").hidden=!V.on;$("test").textContent=V.err?"Reconnect":"Send a test";
  $("pstat").textContent=!V.err&&V.old?"On, but your alert server is an old copy. In Cloudflare open sips-alerts, Settings, Builds, and connect it to bornsick.github.io with root directory sips/worker.":V.err?V.err+". "+(V.tip||""):!V.on?V.key&&!V.ep?"Server found. Now allow notifications.":"Alerts are off.":"On."+(V.got?" Last one arrived "+when(V.got)+".":"")+(n?" Next: "+n.title.toLowerCase()+", "+(S.cfg.wait&&C.key(n.t)!==today()?"when you wake up":when(n.t))+".":"");
  $("navp").textContent=V.on?"On":"Off"}
@@ -315,7 +342,7 @@ function turnOn(){var V=S.srv,was=V.on;
  Notification.requestPermission().then(function(p){if(p!=="granted")throw"Notifications are blocked. Allow Sips in Settings, Notifications.";
   return V.key||call().then(function(j){return j.key})}).then(subscribe)
  .then(function(sub){V.on=true;V.ep=sub.endpoint;return call({sub:sub.toJSON(),test:true})}).then(tested)
- .catch(function(e){V.on=was;toast(e==="taken"?"That server belongs to another phone. Restore its backup to move it here.":typeof e==="string"&&/ /.test(e)?e:"Couldn't connect. Check the server address.")}).then(function(){save();draw();pstat()})}
+ .catch(function(e){V.on=was;toast(e==="taken"?"That server belongs to another phone. If it's yours, restore it with your restore code in Settings.":typeof e==="string"&&/ /.test(e)?e:"Couldn't connect. Check the server address.")}).then(function(){save();draw();pstat()})}
 /* sent isn't the same as arrived, so wait for the phone to say it showed */
 function tested(j){if(!(j.test>=200&&j.test<300)){toast("The test failed ("+j.test+").");return}
  var id=j.pid,n=0;toast("Test sent");(function look(){setTimeout(function(){call().then(function(r){pstat();if(r.arr>=id)toast("Test arrived. Alerts work.");else if(++n<5)look();else toast("The test hasn't arrived. Check your connection and try again.")},function(){})},2000)})()}
@@ -324,6 +351,7 @@ $("test").onclick=function(){if(S.srv.err){turnOn();return}call({test:true}).the
 function fresh(){if(!("serviceWorker"in navigator))return;navigator.serviceWorker.ready.then(function(r){
   if(r.getNotifications)r.getNotifications().then(function(l){l.forEach(function(n){n.close()})}).catch(function(){});
   if(S.srv.on&&r.pushManager)r.pushManager.getSubscription().then(function(o){if(o&&o.endpoint&&o.endpoint!==S.srv.ep){S.srv.ep=o.endpoint;save();call({sub:o.toJSON()}).catch(function(){S.srv.ep=""})}}).catch(function(){})})}
+$("voice").onchange=function(){S.cfg.voice=this.value;changed()};
 $("dep").onclick=function(){open("https://dash.cloudflare.com/?to=/:account/workers-and-pages/create")};
 function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
 /* ---- connections ---- */
@@ -337,14 +365,14 @@ function claudeMsg(){var s=tie("study")||{per:2,sips:1};return[
 "3. When I say I'm done, take a break or change subject, run:","curl -X POST "+sigUrl("stop/study"),"",
 "If "+new URL(S.srv.url).host+" is blocked, tell me to allow it in this environment's network settings."].join("\n")}
 function lstat(){var ago=function(id,el,wait){var t=S.auto[id];$(el).textContent=S.run&&S.run.tie===id?"Running since "+C.hm(S.run.start)+".":t?"Connected. Last heard "+(C.key(t)===today()?"today at ":new Date(t).toLocaleDateString("en",{weekday:"long"})+" at ")+C.hm(t)+".":wait};
- ago("wake","wst","Not connected yet.");ago("gym","gst","Not connected yet.");ago("study","sst","Not connected yet.");
+ ago("wake","wst","Not connected yet.");ago("toll","tst","Not connected yet.");ago("leave","lvst","Not connected yet.");ago("gym","gst","Not connected yet.");ago("study","sst","Not connected yet.");
  $("hvst").textContent=S.hevy.err||(S.hevy.on?"Hevy key saved.":"");$("hvst").hidden=!$("hvst").textContent;
  $("hvb").textContent=S.hevy.on?"Remove Hevy key":"Add Hevy key"}
 $("hvb").onclick=function(){if(!S.srv.on){toast("Turn on alerts first.");return}
  var x=S.hevy.on?"":prompt("Paste your Hevy API key");if(!S.hevy.on&&(!x||!x.trim()))return;
  call({hevy:x.trim()}).then(function(){draw();lstat();toast(S.hevy.err||(S.hevy.on?"Hevy connected":"Hevy key removed"))},function(){toast("Couldn't reach your alert server.")})};
 $("cue").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else if(tie("gym"))copy(sigUrl("start/gym"),"Link copied");else toast("Add a Gym habit first.")};
-["wake","sleep"].forEach(function(v){$(v==="wake"?"cuw":"cus").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy(sigUrl(v),"Link copied")}});
+[["wake","cuw"],["sleep","cus"],["toll","cut"],["leave","cul"]].forEach(function(x){var v=x[0];$(x[1]).onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy(sigUrl(v),"Link copied")}});
 $("cl").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy(claudeMsg(),"Copied. Paste it in your project.")};
 
 /* ---- sheets ---- */
@@ -352,22 +380,30 @@ function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){
 function fill(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){if(f.elements[k])f.elements[k].value=S.cfg[k]})}
 function read(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){var e=f.elements[k];if(e&&e.value&&e.checkValidity())S.cfg[k]=k==="wake"||k==="sleep"?e.value:+e.value})}
 function sipt(){$("sipt").textContent="One sip counts as "+S.cfg.sip+" ml. To measure yours, empty your "+S.cfg.bottle+" ml bottle and count the sips."}
-function fillSet(){fill($("cfg"));pstat();var ln=links(),on=ln.filter(function(i){return S.auto[i]}).length;$("navl").textContent=on===ln.length?"All on":on+" of "+ln.length+" on";sipt();
+function fillSet(){fill($("cfg"));pstat();bstat();var ln=links().concat("toll","leave"),on=ln.filter(function(i){return S.auto[i]}).length;$("navl").textContent=on===ln.length?"All on":on+" of "+ln.length+" on";sipt();
  $("ties").innerHTML=S.cfg.ties.map(function(t,i){var f=function(k,l,x){return'<input data-t="'+i+'" data-k="'+k+'" aria-label="'+l+'" value="'+esc(t[k])+'" '+(x||'type="number" min="1" max="99" inputmode="numeric"')+">"};
   return'<div class="te"><div class="row">'+f("name","Habit name",'maxlength="24"')+'<button class="x" data-del="'+i+'">Remove</button></div>'+(t.type==="count"?
   '<div class="ln"><span>Every</span>'+f("per","How many")+f("unit","Unit",'maxlength="16"')+"<span>take</span>"+f("sips","Sips")+"<span>sips</span></div>":'<div class="ln o"><span>Take</span>'+f("sips","Sips")+"<span>sips</span></div>")+"</div>"}).join("")}
 $("cfg").oninput=function(){read(this);sipt();changed()};
 $("cal").onsubmit=function(e){e.preventDefault();S.cfg.sip=Math.min(150,Math.max(10,Math.round(S.cfg.bottle/ +this.elements.n.value)));this.reset();sipt();changed();toast("One sip is now "+S.cfg.sip+" ml")};
 $("ties").oninput=function(e){var i=e.target,t=S.cfg.ties[i.dataset.t],k=i.dataset.k;if(!t||!i.value.trim()||!i.checkValidity())return;t[k]=k==="per"||k==="sips"?Math.max(1,Math.round(+i.value)):i.value.trim();changed()};
-$("exp").onclick=function(){copy(JSON.stringify(S),"Backup copied. Paste it into Notes.")};
-$("imp").onclick=function(){var x=prompt("Paste your backup. It replaces what's on this phone.");if(!x)return;var o;try{o=JSON.parse(x)}catch(e){}
- if(!o||o.v!==1||!o.cfg||!Array.isArray(o.cfg.ties)||!o.days){toast("That isn't a Sips backup. Nothing changed.");return}S=load(x);changed();fillSet();toast("Backup restored")};
+/* server address and key in one line: enough to get everything back */
+function code(){S.srv.kept=1;save();draw();copy(S.srv.url+"#"+S.srv.token,"Copied. Keep it in Notes or Passwords.")}
+function bstat(){var b=j_bak();$("bst").textContent=b?"Last saved to your alert server: "+when(b)+". If you lose this icon or change phones, your restore code brings everything back. Anyone who has it can open your Sips.":"Your sips live on this phone. Deleting the app icon deletes them. Once alerts are on, they're backed up by themselves.";$("exp").textContent=b?"Copy code":"Copy backup"}
+$("exp").onclick=function(){if(j_bak())code();else copy(JSON.stringify(S),"Backup copied. Paste it into Notes.")};
+$("had").onclick=$("imp").onclick=function(){var x=prompt("Paste your restore code or backup. It replaces what's on this phone."),m;if(!x)return;var o;
+ if(m=/^(https?:\/\/[^\s#]+)#(\w{20,})$/.exec(x.trim())){fetch(m[1]+"/api",{method:"POST",headers:{authorization:"Bearer "+m[2],"content-type":"application/json"},body:'{"restore":true}'}).then(function(r){return r.json()}).then(function(j){
+   if(!j.meta){toast(j.error==="taken"?"That code doesn't match your server.":"There's no backup on that server yet.");return}
+   S=load(JSON.stringify(Object.assign(j.meta,{v:1,days:j.days,srv:{url:m[1],token:m[2],sig:j.sig,kept:1}})));back()},function(){toast("Couldn't reach that server. Nothing changed.")});return}
+ try{o=JSON.parse(x)}catch(e){}
+ if(!o||o.v!==1||!o.cfg||!Array.isArray(o.cfg.ties)||!o.days){toast("That isn't a Sips backup. Nothing changed.");return}S=load(x);back();if(linked()){whole=true;post({bak:backup(true)},true).catch(function(){whole=false})}};
+function back(){S.ready=true;kept="";whole=false;if($("d-first").open)$("d-first").close();changed();fillSet();toast("Backup restored")}
 function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="",fl=["plain","study","gym"];
  for(var i=6;i>=0;i--){var k=C.addDays(today(),-i),d=total(k);if(d>=g)hit++;var by={plain:0,gym:0,study:0};evs(k).forEach(function(e){src[e.s]=(src[e.s]||0)+e.n;by[flavour(e.s)]+=e.n});
   h+='<div><div class="c">'+fl.map(function(f){return'<i class="'+f+'" style="height:'+by[f]/Math.max(g,d)*100+'%"></i>'}).join("")+'</div><b>'+d+"</b>"+new Date(k+"T12:00").toLocaleDateString("en",{weekday:"short"})+"</div>"}
  $("wk").innerHTML=h;$("wks").textContent="Goal reached on "+hit+" of 7 days. A full bar is "+g+" sips.";
  $("grw").textContent=Cactus.plan(Object.keys(S.won||{}).length);
- var ks=Object.keys(src).sort(function(a,b){return src[b]-src[a]}),mx=src[ks[0]]||1,nm={tap:"Sips",glass:"Glass",bottle:"Bottle"};
+ var ks=Object.keys(src).sort(function(a,b){return src[b]-src[a]}),mx=src[ks[0]]||1,nm={tap:"Sips",glass:"Glass",bottle:"Bottle",toll:"Scroll toll"};
  $("srcs").innerHTML=ks.map(function(s){return'<div class="src"><span>'+esc(nm[s]||(tie(s)||{}).name||"Removed habit")+'</span><div><i class="'+flavour(s)+'" style="width:'+src[s]/mx*100+'%"></i></div><span>'+src[s]+"</span></div>"}).join("")||"<p>Log a sip and it shows up here.</p>"}
 function endCalc(){var t=tie(S.run.tie),n=Math.max(0,+$("end").elements.n.value||0),x=Math.max(0,C.tieSips(t,n)-C.tieSips(t,S.run.count));$("endb").textContent=x?"Finish and add "+C.sips(x):"Finish";return{n:n,x:x}}
 $("end").oninput=endCalc;
@@ -378,10 +414,11 @@ $("d-first").oncancel=function(e){e.preventDefault()};
 document.addEventListener("click",function(e){
  if(e.target.tagName==="DIALOG"&&e.target.id!=="d-first"){e.target.close();return}
  var b=e.target.closest("button");if(!b)return;var d=b.dataset,t;
- if(b.id==="no"){S.offers.shift();save();draw();return}
- if(b.id==="main"){var of=S.offers.shift();if(of)add(of.n,of.s,of.t);else add(+d.n,S.run?S.run.tie:"tap");return}
+ if(b.id==="no"){if(!S.offers.shift())S.paid=now();save();draw();return}
+ if(b.id==="main"){var of=S.offers.shift();if(!of&&(of=tollOffer()))S.paid=now();if(of)add(of.n,of.s,of.t);else add(+d.n,S.run?S.run.tie:"tap");return}
  if(d.open)open_(d.open);
  else if("untap"in d)untap();
+ else if("code"in d)code();
  else if("close"in d)b.closest("dialog").close();
  else if(d.add)add(+d.add,S.run?S.run.tie:"tap");
  else if(b.id==="glass"||b.id==="bottle")add(nSips(S.cfg[b.id]),S.run?S.run.tie:b.id);

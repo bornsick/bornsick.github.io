@@ -105,8 +105,10 @@ self.addEventListener("fetch", function (e) {
 self.addEventListener("push", function (e) {
   var d = {}, reg = self.registration, shown = false;
   try { d = e.data.json(); } catch (err) {}
+  /* The scroll toll and the bottle question are extras: they leave an unanswered "Take 6 sips" where it is. */
+  var extra = d.tag === "toll" || d.tag === "leave";
   /* A slow phone may answer after the new one is up. Then leave everything alone, or the new one would be cleared too. */
-  var old = Promise.resolve().then(function () { return reg.getNotifications(); }).then(function (l) { if (!shown) l.forEach(function (n) { n.close(); }); }).catch(function () {});
+  var old = Promise.resolve().then(function () { return reg.getNotifications(); }).then(function (l) { if (!shown) l.forEach(function (n) { if (!extra || n.tag === d.tag) n.close(); }); }).catch(function () {});
   e.waitUntil(Promise.race([old, new Promise(function (r) { setTimeout(r, 500); })]).then(function () {
     shown = true;
     return reg.showNotification(d.title || "Time for water", { body: d.body || "", tag: d.tag || "sips", renotify: true, data: d.log || null, icon: "icon-192.png", badge: "icon-192.png" });

@@ -1,12 +1,14 @@
 /* Sips alerts: one private object that knows today's sips and sends the next alert on time.
    /api   the phone, with its secret token (the first phone to connect owns the server)
-   /s/KEY signals from Shortcuts or Claude. This key can start, stop, nudge, wake and sleep, never read.
+   /s/KEY signals from Shortcuts or Claude. This key can say what you're doing, never read.
           Every alert also reports back here when it lands, so Sips can tell you if they stop landing.
    Hevy has no "workout started" event, so opening Hevy starts the session and we ask Hevy when it's finished. */
 import { DurableObject } from "cloudflare:workers";
 import C from "./core.js";
+import V from "./voice.js";
 import { newKeys, send } from "./push.js";
 
+const TOLL_EVERY = 20 * 60000, LEAVE_EVERY = 2 * 36e5, ANSWER = 30 * 60000;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,OPTIONS", "cache-control": "no-store" };
 const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "content-type": "application/json" } });
 const PUSH = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
@@ -17,7 +19,7 @@ export default {
     const p = new URL(req.url).pathname;
     if (p === "/") return new Response("Sips alerts is running. Copy this page's address into Sips.");
     if (p !== "/api" && !p.startsWith("/s/")) return out({ error: "not found" }, 404);
-    if (+req.headers.get("content-length") > 60000) return out({ error: "too big" }, 413);
+    if (+req.headers.get("content-length") > (p === "/api" ? 4e6 : 6e4)) return out({ error: "too big" }, 413);
     return env.SIPS.get(env.SIPS.idFromName("me")).fetch(req);
   }
 };
@@ -25,7 +27,7 @@ export default {
 export class Sips extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => { this.d = (await ctx.storage.get("d")) || { signals: [], n: 0, used: {}, seen: [] }; });
+    ctx.blockConcurrencyWhile(async () => { this.d = (await ctx.storage.get("d")) || { signals: [], n: 0, used: {}, seen: [] }; const d = this.d; d.heard = d.heard || {}; d.voice = d.voice || {}; d.lines = d.lines || []; });
   }
   get poll() { return +this.env.TEST_POLL || 4 * 60000; } /* how often to ask Hevy during a gym session */
   save() { return this.ctx.storage.put("d", this.d); }
@@ -50,6 +52,7 @@ export class Sips extends DurableObject {
     if (tok.length < 20) return out({ error: "no token" }, 401);
     if (d.token && d.token !== tok) return out({ error: "taken" }, 403);
     const b = await req.json();
+    if (b.restore) return d.token ? out(await this.restore()) : out({ error: "empty" }, 404);
     if (!d.token) { d.token = tok; d.keys = await newKeys(); }
     d.origin = new URL(req.url).origin;
     if (b.sig) d.sig = String(b.sig);
@@ -61,9 +64,11 @@ export class Sips extends DurableObject {
     /* two updates can cross on the way: the newer one wins */
     if (b.state && !(d.state && b.state.at < d.state.at && d.state.at - b.state.at < 60000)) {
       d.state = b.state;
+      this.heeded(b.state);
       d.signals.forEach(s => this.apply(s)); /* what the phone hasn't seen yet still counts */
     }
     if (b.hevy !== undefined) { d.hevy = String(b.hevy); d.hevyErr = ""; d.polled = 0; }
+    if (b.bak) await this.keep(b.bak);
     if (d.state) await this.hevy();
     await this.next();
     let test;
@@ -73,7 +78,7 @@ export class Sips extends DurableObject {
     }
     const late = Date.now() - (+this.env.TEST_LATE || 120000);
     return out({ v: 2, pid: d.pid || 0, arr: d.arr || 0, got: d.got || 0, lost: (d.out || []).filter(o => o.t < late).length,
-       key: d.keys.pub, signals: d.signals, next: d.next ? { t: d.next.t, title: d.next.title } : null, on: !!d.sub, dead: !!d.dead, hevy: !!d.hevy, hevyErr: d.hevyErr || "", test });
+       key: d.keys.pub, signals: d.signals, next: d.next ? { t: d.next.t, title: d.next.title } : null, on: !!d.sub, dead: !!d.dead, hevy: !!d.hevy, hevyErr: d.hevyErr || "", heard: d.heard, voice: d.voice, bak: d.bak || { t: 0, n: 0 }, test });
   }
 
   async signal([key, verb, id], req) {
@@ -84,7 +89,8 @@ export class Sips extends DurableObject {
       await this.save(); return out({ result: "ok" });
     }
     this.zone();
-    const now = Date.now(), k = C.key(now), S = d.state, tie = x => S.cfg.ties.find(t => t.id === x && t.type === "count");
+    const now = Date.now(), k = C.key(now), S = d.state, done = S.day === k ? S.done : 0, tie = x => S.cfg.ties.find(t => t.id === x && t.type === "count");
+    if (verb === "toll") return this.toll(now, done); /* apps get opened all day, so these don't use up the daily limit */
     d.used = { [k]: (d.used[k] || 0) + 1 };
     if (d.used[k] > 300) return out({ error: "too many today" }, 429);
     if (verb === "nudge") { /* N questions or sets were just done */
@@ -111,9 +117,55 @@ export class Sips extends DurableObject {
       }
     } else if (verb === "wake" || verb === "sleep") { /* the alarm was stopped, or Sleep turned on */
       this.apply(this.add({ verb, t: now, drank: S.day === k && S.done > 0 && (S.last || 0) < now }));
+    } else if (verb === "leave") { /* left home */
+      d.heard.leave = now; if (C.alive(S, now)) this.add({ verb, t: now });
+      if (S.on && C.fine(S, done, now) && now - (d.leftAt || 0) > LEAVE_EVERY) {
+        d.leftAt = now;
+        await this.push({ title: "Got your bottle?", body: "If not, grab water on the way. " + C.sips(C.status(S.cfg, k, done, now).goal - done) + " to go today.", tag: "leave" });
+      }
     } else return out({ error: "unknown signal" }, 400);
     await this.next();
     return out({ result: "ok", session: S.run ? S.run.tie : null });
+  }
+
+  /* Did the last hourly alert work? Yes if at least half of what it asked for was logged within half an hour.
+     One sip for the scroll toll in between doesn't count. */
+  heeded(s) {
+    const d = this.d, a = d.said; if (!a) return;
+    const same = s.day === a.k, soon = (s.last || 0) - a.t < ANSWER;
+    if (same && soon && !(s.last >= a.t && (s.done - a.done) * 2 >= a.ask)) return; /* too early to say */
+    V.score(d.voice, a.tone, same && soon); d.said = null;
+  }
+
+  /* One of the apps you picked was opened: one sip first. Not if you just drank, or right around an hourly alert. */
+  async toll(now, done) {
+    const d = this.d, S = d.state;
+    if (now - (d.tollAt || 0) < TOLL_EVERY) return out({ result: "ok" });
+    const woke = C.alive(S, now), s = { verb: "toll", t: now, l: [] }, st = C.status(S.cfg, C.key(now), done, now);
+    if (S.on && d.sub && C.fine(S, done, now) && now - (S.last || 0) >= TOLL_EVERY && !(d.next && d.next.t - now < 3 * 60000) && now - (d.askAt || 0) > 10 * 60000) {
+      d.tollAt = now; s.l = [now];
+      const v = this.tone();
+      await this.push({ title: "1 sip first", body: [V.toll(v, d.lines, Math.random), C.tally(done, st.goal, st.missed), S.cfg.tapped ? "" : "Tap to log it, or tell me later."].filter(Boolean).join(" "), tag: "toll", log: { n: 1, s: "toll", key: "t" + now } });
+    }
+    d.heard.toll = now;
+    if (woke || s.l.length) this.add(s);
+    await this.next();
+    return out({ result: "ok" });
+  }
+  tone() { const v = this.d.state.cfg.voice; return V.TONES.includes(v) ? v : V.pick(this.d.voice, Math.random); }
+
+  /* A copy of everything on the phone, one record per day, so a deleted icon isn't the end of it. b: { m: all but the days, d: { day: sips }, all } */
+  async keep(b) {
+    const st = this.ctx.storage, d = this.d, ks = Object.keys(b.d || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k));
+    if (b.all) { await st.delete([...(await st.list({ prefix: "bak:" })).keys()]); d.bak = { n: 0 }; }
+    d.bak = d.bak || { n: 0 };
+    for (const k of ks) { if (!b.all && (await st.get("bak:" + k)) === undefined || b.all) d.bak.n++; await st.put("bak:" + k, b.d[k]); }
+    if (b.m) await st.put("bakm", b.m);
+    d.bak.t = Date.now();
+  }
+  async restore() {
+    const st = this.ctx.storage, days = {}; for (const [k, v] of await st.list({ prefix: "bak:" })) days[k.slice(4)] = v;
+    return { meta: (await st.get("bakm")) || null, days, sig: this.d.sig };
   }
 
   add(s) {
@@ -121,6 +173,7 @@ export class Sips extends DurableObject {
     const e = { ...s, id: ++this.d.n };
     /* opening Hevy 20 times in one workout is one signal: when it began, when last, how often */
     if (l && l.verb === "start" && s.verb === "start" && l.tie === s.tie && s.t - l.t < 90 * 60000) { q.pop(); e.from = l.from || l.t; e.k = (l.k || 1) + 1; }
+    if (l && l.verb === "toll" && s.verb === "toll") { q.pop(); e.l = [...l.l, ...s.l].slice(-60); }
     q.push(e); if (q.length > 100) q.shift();
     return s;
   }
@@ -172,8 +225,11 @@ export class Sips extends DurableObject {
   async alarm() {
     const d = this.d, now = Date.now(), a = d.next && d.next.t <= now + 1000 ? d.next : null;
     if (a && now < a.t + 20 * 60000) {
-      const st = await this.push({ title: a.title, body: a.body, missed: a.missed, tag: "sips", log: { n: a.ask, s: "tap" } });
+      const v = this.tone(), lines = d.lines.slice();
+      const st = await this.push({ title: a.title, body: V.speak(a, v, lines, Math.random), missed: a.missed, tag: "sips", log: { n: a.ask, s: "tap" } });
       if (st >= 500 || st === 429) return this.ctx.storage.setAlarm(now + 60000); /* push service is down: same alert, a minute later */
+      if (d.said) V.score(d.voice, d.said.tone, false); /* nobody answered the one before */
+      d.said = { t: now, tone: v, ask: a.ask, k: C.key(now), done: d.state.day === C.key(now) ? d.state.done : 0 }; d.lines = lines; d.askAt = now;
     }
     if (d.poll) await this.hevy();
     await this.next(a ? a.t : 0); /* never the same one twice */
@@ -182,7 +238,7 @@ export class Sips extends DurableObject {
   async push(data) {
     const d = this.d; if (!d.sub) return 0;
     const id = d.pid = (d.pid || 0) + 1; let st = 0;
-    if (data.log) data = { ...data, log: { ...data.log, at: Date.now(), key: Date.now() + "." + id } }; /* tapping the alert logs this, once */
+    if (data.log) data = { ...data, log: { key: Date.now() + "." + id, ...data.log, at: Date.now() } }; /* tapping the alert logs this, once */
     for (let i = 0; i < 2; i++) {
       if (i) await new Promise(r => setTimeout(r, 1500));
       try {

@@ -122,4 +122,13 @@ ok("phone and server land on the same day whatever order they hear things", func
   C.alive(b, T("08:10")); sig.forEach(function (s) { up(b, s[0]); }); assert.equal(first(a), first(b)); });
 var P = require("./cactus.js").Cactus;
 ok("every goal day adds something, with its own words", function () { for (var i = 1; i < 200; i++) { assert(/^(grew|got|has) (a|another) [a-z ]+$/.test(P.news(i)), P.news(i)); assert(!/undefined|NaN/.test(P.plan(i))); } });
+var V = require("./worker/src/voice.js");
+ok("the cactus's lines: short, all different, and the whole alert fits on the lock screen", function () { var seen = {}, long = 0;
+  Object.keys(V.SAY).forEach(function (t) { Object.keys(V.SAY[t]).forEach(function (m) { assert(V.SAY[t][m].length > 1); V.SAY[t][m].forEach(function (l) { assert(!seen[l], l); seen[l] = 1; assert(l.length <= 48 && !/[\u2013\u2014]/.test(l), l); }); }); });
+  [0, 20, 60].forEach(function (d) { C.upcoming(cfg, K, d, T("07:00"), 0, 0).forEach(function (a) { V.TONES.forEach(function (t) { long = Math.max(long, V.speak(a, t, [], Math.random).length); }); }); }); assert(long <= 150, "longest " + long); });
+ok("louder the longer it's ignored, and the numbers always stay", function () { var l = C.upcoming(cfg, K, 0, T("08:00"), 0, 0), S = V.SAY.dramatic, has = function (a, m) { var b = V.speak(a, "dramatic", [], Math.random); assert(/ (\d+ of 75 done, (none|\d+) missed|First of the day, 75 to go)\./.test(b), b); return S[m].some(function (x) { return !b.indexOf(x); }); };
+  assert(has(l[0], "first") && has(l[1], "again") && has(l[2], "loud") && has(l[3], "loud")); assert(has(C.upcoming(cfg, K, 9, T("12:20"), 0, T("12:15"))[0], "ask")); });
+ok("the last alert of a bad day still says how to log it", function () { var l = C.upcoming(cfg, K, 0, T("08:00"), 0, 0).filter(function (a) { return a.last && C.key(a.t) === K; })[0]; assert(/Already drank\? Tap/.test(V.speak(l, "sweet", [], Math.random)) || l.way); });
+ok("picking a tone: new ones get a try, good ones win, bad ones fade", function () { var c = {}, i, p; for (i = 0; i < 4000; i++) { p = V.pick({ sweet: [20, 16], deadpan: [20, 4], dramatic: [20, 4] }, Math.random); c[p] = (c[p] || 0) + 1; }
+  assert(c.sweet > 2400 && c.plain > 200 && (c.deadpan || 0) < 100, JSON.stringify(c)); var st = {}; for (i = 0; i < 100; i++) V.score(st, "plain", i % 2); assert(st.plain[0] <= 30 && st.plain[1] <= st.plain[0]); });
 console.log("ALL PASS " + n);

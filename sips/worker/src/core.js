@@ -120,17 +120,21 @@
     return { t: t, end: done };
   }
 
+  function tally(done, goal, missed) { return done + " of " + goal + " done, " + (missed || "none") + " missed."; }
+
   /* What the lock screen says: what to do, then where you stand, then the way back.
      ignored: how many alerts in a row had no sip logged after them */
   function wording(cfg, a, list, i, done, ignored) {
     var goal = list[list.length - 1].due, f = ahead(cfg, list, i, done), last = i === list.length - 1;
-    var it = a.ask === 1 ? "it" : "them", tap = cfg.tapped ? "" : "Then tap here to log " + it + ". "; /* cfg.tapped: they know by now */
-    var body = done + " of " + goal + " done, " + (a.missed || "none") + " missed.";
-    if (!i && !done) body = "First of the day, " + goal + " to go.";
-    else if (ignored % 3 === 2) tap = "Already drank? Tap here to log " + it + ". ";
-    else if (last) body += done + a.ask >= goal ? " This finishes the day." : " Last one today.";
-    else if (a.missed) body += f.t === list[i].t ? " This catches you up." : f.t ? " Answer each alert and you're caught up by " + hm(f.t) + "." : " You can still reach " + f.end + " today.";
-    return { title: "Take " + sips(a.ask), body: tap + body };
+    var it = a.ask === 1 ? "it" : "them", hint = cfg.tapped ? "" : "how", way = ""; /* cfg.tapped: they know by now */
+    var fact = tally(done, goal, a.missed), first = !i && !done;
+    if (first) fact = "First of the day, " + goal + " to go.";
+    else if (ignored % 3 === 2) hint = "already";
+    else if (last) way = done + a.ask >= goal ? "This finishes the day." : "Last one today.";
+    else if (a.missed) way = f.t === list[i].t ? "This catches you up." : f.t ? "Answer each alert and you're caught up by " + hm(f.t) + "." : "You can still reach " + f.end + " today.";
+    /* body is the plain version. The cactus's own lines are put in front of the same facts, see voice.js */
+    var tap = hint === "how" ? "Then tap here to log " + it + "." : hint ? "Already drank? Tap here to log " + it + "." : "";
+    return { title: "Take " + sips(a.ask), body: [tap, fact, way].filter(Boolean).join(" "), fact: fact, way: way, hint: hint, it: it, first: first, last: last, ignored: ignored };
   }
 
   function rule(t) { return sips(t.sips) + " every " + (t.per === 1 ? t.unit : t.per + " " + t.unit + "s"); }
@@ -151,7 +155,7 @@
         if (!a.ask || (a.ask * 3 <= a.share && i < list.length - 1)) return;
         if (o.t > now && !(quietUntil && o.t < quietUntil)) {
           var w = wording(cfg, a, list, i, n, ignored);
-          out.push({ t: o.t, ask: a.ask, missed: a.missed, title: w.title, body: w.body });
+          w.t = o.t; w.ask = a.ask; w.missed = a.missed; out.push(w);
         }
         if (d || o.t > (drank || 0)) ignored++; /* it asked, and no sip was logged after that */
       });
@@ -166,9 +170,11 @@
        stop   it ended
        done   it ended and Hevy says how many sets there were
        wake   the alarm was stopped (drank: sips were already logged that day)
-       sleep  going to bed */
+       sleep  going to bed
+       toll, leave  an app was opened, or you left home. All that says is that you're awake */
   function applySignal(S, s) {
     if (s.verb === "wake" || s.verb === "sleep") return clock(S, s);
+    if (s.verb === "toll" || s.verb === "leave") return alive(S, s.t);
     var t = S.cfg.ties.filter(function (x) { return x.id === s.tie && x.type === "count"; })[0], r = S.run, mine = r && r.tie === s.tie;
     if (!t) return false;
     S.ended = S.ended || {};
@@ -200,10 +206,17 @@
     S.run = null; return true;
   }
 
+  /* Is this a moment for an extra alert, like the scroll toll? Not at night, not in the last hour before bed,
+     not while a session runs, not once the goal is reached. */
+  function fine(S, done, now) {
+    var c = S.cfg, k = key(now), h = hours(c, k);
+    return now >= at(k, h.w) && now < at(k, h.s - WIND_DOWN) && !(c.down && c.down.k === k && now >= c.down.t) && !(S.run && now < quiet(S)) && done < status(c, k, done, now).goal;
+  }
+
   /* count sets or questions -> sips owed by the tie's rule */
   function tieSips(tie, count) { return Math.floor(count / tie.per) * tie.sips; }
 
-  var api = { mins: mins, hm: hm, key: key, addDays: addDays, at: at, goalSips: goalSips, slots: slots, hours: hours, alive: alive,
+  var api = { mins: mins, hm: hm, key: key, addDays: addDays, at: at, goalSips: goalSips, slots: slots, hours: hours, alive: alive, fine: fine, tally: tally,
     capFor: capFor, askAt: askAt, status: status, upcoming: upcoming, applySignal: applySignal, quiet: quiet, expire: expire, zone: zone, tieSips: tieSips, sips: sips, rule: rule };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(this);
