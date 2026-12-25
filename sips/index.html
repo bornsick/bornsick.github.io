@@ -43,7 +43,7 @@ h1,h2,h3{font-weight:900;letter-spacing:-.015em;line-height:1.1;text-wrap:balanc
 #say{font-size:42px;text-align:center;padding:10px 16px 0}#say.long{font-size:34px}
 #sub{font-size:18px;text-align:center;padding:4px 20px 0;min-height:30px;text-wrap:balance}
 .cactus{flex:1;min-height:110px;position:relative;margin-top:10px}.cactus svg{position:absolute;inset:0;width:100%;height:100%}
-.flex{transition:opacity .25s}.eye{transform-box:fill-box;transform-origin:center;animation:blink 5.2s infinite}@keyframes blink{0%,96%,100%{transform:none}98%{transform:scaleY(.1)}}
+.flex{transition:opacity .25s}.pop{animation:pop .5s .5s cubic-bezier(.16,1,.3,1) backwards}@keyframes pop{from{transform:scale(0)}}.eye{transform-box:fill-box;transform-origin:center;animation:blink 5.2s infinite}@keyframes blink{0%,96%,100%{transform:none}98%{transform:scaleY(.1)}}
 .deck{flex:none;position:relative;background:var(--deck);color:var(--ink);padding:20px 18px calc(env(safe-area-inset-bottom) + 16px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;border-radius:30px 30px 0 0}
 .bar{height:20px;border-radius:10px;background:var(--fill);overflow:hidden;display:flex}.bar i{height:100%;background:var(--green);transition:width .5s cubic-bezier(.16,1,.3,1)}
 .bar i+i{background:repeating-linear-gradient(-45deg,var(--coral) 0 5px,var(--miss) 5px 10px)}
@@ -117,7 +117,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
 
 <dialog id="d-set"><div class="sh">
   <div class="hd"><h2>Settings</h2><button data-close>Done</button></div>
-  <div class="nav"><button data-open="push">Alerts<span id="navp"></span></button><button data-open="link">Gym and study<span id="navl"></span></button></div>
+  <div class="nav"><button data-open="push">Alerts<span id="navp"></span></button><button data-open="link">Connections<span id="navl"></span></button></div>
   <h3>Your day</h3>
   <form class="f" id="cfg">
     <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
@@ -138,7 +138,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
   <div class="hd"><h2>Alerts</h2><button data-close>Done</button></div>
   <p id="pstat" role="status"></p>
   <ol>
-    <li><h3>Make your alert server</h3><p>iPhones need a small server to send alerts on time. This puts a private one on Cloudflare's free plan. Sign up, then tap through.</p><button id="dep">Deploy to Cloudflare</button></li>
+    <li><h3>Make your alert server</h3><p>iPhones need a small server to send alerts on time. Yours runs on Cloudflare's free plan. Create an application from GitHub, pick bornsick.github.io and set the root directory to <b>sips/worker</b>. It then updates itself.</p><button id="dep">Open Cloudflare</button></li>
     <li><h3>Paste its address</h3><input id="surl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="sips-alerts.you.workers.dev" aria-label="Server address"></li>
     <li><h3>Allow notifications</h3><button class="pri" id="onoff"></button><button id="test">Send a test</button><p>Use a Focus while you train or study? Allow Sips in it, or iPhone hides these.</p></li>
   </ol>
@@ -146,8 +146,12 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
 </div></dialog>
 
 <dialog id="d-link"><div class="sh">
-  <div class="hd"><h2>Gym and study</h2><button data-close>Done</button></div>
-  <p>Set these up once. After that, sessions start and end by themselves. Turn on alerts first.</p>
+  <div class="hd"><h2>Connections</h2><button data-close>Done</button></div>
+  <p>Set these up once. After that, your day, gym and study start by themselves. Turn on alerts first.</p>
+  <h3>Waking up</h3><p id="wst" role="status"></p>
+  <p><b>Your day starts when you stop your alarm.</b> In the Shortcuts app: Automation, +, Alarm, Is Stopped, your alarm, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cuw">Copy wake-up link</button>
+  <p><b>No alarm that day?</b> It starts when you open Sips, or 2 hours after your usual time.</p>
+  <p><b>It ends at your usual bedtime.</b> To end it whenever you go to bed, do the same with your Sleep Focus, When Turning On.</p><button id="cus">Copy bedtime link</button>
   <h3>Gym</h3><p id="gst" role="status"></p>
   <p><b>Starts when you open Hevy.</b> In the Shortcuts app: Automation, +, App, Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cue">Copy start link</button>
   <p><b>Ends when you save the workout.</b> Sips sees it within 4 minutes and brings in your set count. Needs a Hevy Pro key from hevy.com, Settings, Developer. It's kept on your alert server.</p><p id="hvst" role="status"></p><button id="hvb"></button>
@@ -157,7 +161,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
 
 <dialog id="d-week"><div class="sh">
   <div class="hd"><h2>Last 7 days</h2><button data-close>Done</button></div>
-  <div class="wk" id="wk"></div><p id="wks"></p><h3>Where your sips came from</h3><div id="srcs" style="display:grid;gap:10px"></div>
+  <div class="wk" id="wk"></div><p id="wks"></p><h3>Your cactus</h3><p id="grw"></p><h3>Where your sips came from</h3><div id="srcs" style="display:grid;gap:10px"></div>
 </div></dialog>
 
 <dialog id="d-end"><form class="sh" method="dialog" id="end">
@@ -175,7 +179,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
 var C=Core,KEY="sips1",$=function(i){return document.getElementById(i)},now=Date.now;
 function rid(n){var a=new Uint8Array(n),s="";crypto.getRandomValues(a);a.forEach(function(x){s+="abcdefghijkmnpqrstuvwxyz23456789"[x&31]});return s}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
-var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],auto:{},hevy:{on:false,err:""},
+var DEF={v:1,ready:false,days:{},run:null,ended:{},offers:[],auto:{},taps:[],tap:null,won:null,hevy:{on:false,err:""},
  cfg:{goal:3,sip:40,wake:"08:00",sleep:"23:00",every:60,glass:250,bottle:500,ties:[
   {id:"gym",type:"count",name:"Gym",unit:"set",per:1,sips:1,quiet:90},
   {id:"study",type:"count",name:"Study",unit:"question",per:2,sips:1,quiet:60},
@@ -194,9 +198,21 @@ function nSips(ml){return Math.max(1,Math.round(ml/S.cfg.sip))}
 function plural(n,u){return n+" "+u+(n===1?"":"s")}
 
 var tt;function toast(m,undo){var t=$("toast");t.firstChild.textContent=m;t.lastChild.hidden=!undo;if(t.showPopover){try{t.hidePopover()}catch(e){}t.showPopover()} /* above open sheets */t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},undo?5000:3500)}
-function add(n,src,t,quiet){t=t||now();var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:src||"tap"});if(S.run&&S.run.tie===src&&t>S.run.last){S.run.last=t;S.run.sip=1}changed();if(!quiet)toast("+"+C.sips(n),true)}
+/* key: this came from tapping an alert */
+function add(n,src,t,quiet,key){t=t||now();var k=C.key(t),e={t:t,n:n,s:src||"tap"};if(key)e.a=key;S.tap=key?{key:key,n:n,t:now(),k:k}:null;(S.days[k]=S.days[k]||[]).push(e);C.alive(S,t,true);if(S.run&&S.run.tie===src&&t>S.run.last){S.run.last=t;S.run.sip=1}changed();if(!quiet)toast("+"+C.sips(n),true)}
 function changed(){save();draw();queue(1200)}
 $("toast").lastChild.onclick=function(){var l=S.days[today()];if(l&&l.length){var e=l.pop();if(e.tick&&S.run&&S.run.count)S.run.count--;changed();toast("Removed "+C.sips(e.n))}};
+
+/* Alerts you tapped. The service worker leaves them in a small inbox, because the app may not be open yet. */
+function inbox(){if(!("caches"in window))return Promise.resolve();return caches.open("sips-inbox").then(function(c){return c.keys().then(function(l){return Promise.all(l.map(function(q){
+ return c.match(q).then(function(r){return r.json()}).then(tapped).catch(function(){}).then(function(){return c.delete(q)})}))})}).catch(function(){})}
+function tapped(a){if(!S.ready||!(a.n>0)||S.taps.indexOf(a.key)>=0)return;S.taps=S.taps.concat(a.key).slice(-20);
+ if(C.key(a.t)!==C.key(a.at)){save();return} /* yesterday's alert: just open the app */
+ S.offers=S.offers.filter(function(o){return o.s!==a.s});
+ /* already logged some with the buttons since that alert came: only add the rest */
+ var n=a.n-evs(C.key(a.t)).reduce(function(x,e){return x+(e.t>a.at?e.n:0)},0);if(n>0)add(n,a.s,a.t,true,a.key);else changed()}
+function untap(){var x=S.tap,l=x&&S.days[x.k];S.tap=null;if(l)S.days[x.k]=l.filter(function(e){return e.a!==x.key});changed()}
+if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data==="tap")inbox()});
 
 /* ---- home ---- */
 function flavour(id){return id==="gym"||id==="study"?id:"plain"}
@@ -210,20 +226,25 @@ function draw(){
  var k=today(),d=total(k),s=C.status(S.cfg,k,d,now()),g=s.goal,r=S.run,t=r&&tie(r.tie),o=S.offers[0],ow=owed(),R,say,big,h="";
  if(r&&!t){S.run=r=null;save()}
 /* where we are in the day decides what the cactus is up to */
- var wk=C.mins(S.cfg.wake),sl=C.mins(S.cfg.sleep),late=now()>=C.at(k,sl<=wk?sl+1440:sl),early=now()<C.at(k,wk),night=late||now()<C.at(k,wk-120);
+ var c=S.cfg,D=C.hours(c,k),wait=c.wait&&!(c.up&&c.up.k===k),late=now()>=C.at(k,D.s)||!!(c.down&&c.down.k===k&&now()>=c.down.t),early=now()<C.at(k,D.w),night=late||now()<C.at(k,Math.min(D.w,C.mins(c.wake))-120);
+ /* every day you reach the goal stays on the cactus */
+ if(!S.won){S.won={};for(var y in S.days)if(y!==k&&total(y)>=C.goalSips(c))S.won[y]=1}
+ if(S.ready&&d>=g!==!!S.won[k]){if(d>=g)S.won[k]=1;else delete S.won[k];save()}
+ var W=Object.keys(S.won).length;
  var who=o?o.s:t?t.id:"",pose=!S.ready?"done":who?flavour(who)==="plain"?"ok":who:night?"sleep":d>=g?"done":s.missed?"dry":"ok",nx=C.upcoming(S.cfg,k,d,now(),0,0)[0],sub;
- var soon=nx&&C.key(nx.t)!==k?"Next sips at "+C.hm(nx.t)+(new Date(nx.t).getDate()===new Date().getDate()?"":" tomorrow"):"";
+ var soon=c.wait?"Sips start again when you wake up":nx&&C.key(nx.t)!==k?"Next sips at "+C.hm(nx.t)+(new Date(nx.t).getDate()===new Date().getDate()?"":" tomorrow"):"";
  big=o?o.n:t?ow:d<g&&!late?s.ask:0;
  if(o){say="Drank "+C.sips(o.n)+"?";sub=o.text.replace(/\.$/,"")}
  else if(t){R=C.rule(t);say=ow?"Take "+C.sips(ow):R[0].toUpperCase()+R.slice(1);sub=t.name+" since "+C.hm(r.start)+(r.count?", "+plural(r.count,t.unit):"")}
  else if(big){say="Take "+C.sips(big);sub=!s.missed?"Your "+C.hm(s.at)+" sips":s.back===s.at?"This catches you up":s.back?"Keep going and you're caught up by "+C.hm(s.back):"You can still reach "+s.end+" today"}
- else if(night){say="Good night";sub=late?soon:"First sips at "+C.hm(s.next.t)}
- else if(d>=g){say="Done for today";sub=soon}
- else if(!s.started){say=early?"Good morning":"First sips at "+C.hm(s.next.t);sub=early?"First sips at "+C.hm(s.next.t):g+" sips today"}
+ else if(night){say="Good night";sub=late?soon:wait?"Your day starts with your alarm":"First sips at "+C.hm(s.next.t)}
+ else if(d>=g){say="Done for today";sub="Your cactus "+Cactus.news(W)}
+ else if(!s.started){say=early?"Good morning":"First sips at "+C.hm(s.next.t);sub=early?wait?"Your day starts with your alarm":"First sips at "+C.hm(s.next.t):g+" sips today"}
  else{say="On pace";sub=nx?"Next: "+nx.title.toLowerCase()+" at "+C.hm(nx.t):""}
  $("say").textContent=say;$("say").className=say.length>15?"long":"";$("sub").textContent=sub;
  $("main").textContent=o?"Yes, add "+C.sips(o.n):big>1?"Drank "+C.sips(big):"Sip";$("main").dataset.n=Math.max(1,big);
- put($("info"),o||t?"":note());
+ if(S.tap&&now()-S.tap.t>6e5)S.tap=null;
+ put($("info"),S.tap?"<div>Logged "+C.sips(S.tap.n)+" from the alert</div><button data-untap>Undo</button>":o||t?"":note());
  h="";if(o)h='<button id="no">No, I didn\'t</button>';
  else{
   if(t)h+=(auto(t)?"":"<button data-tick>"+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button>")+"<button data-end>End "+esc(t.name.toLowerCase())+"</button>";
@@ -233,7 +254,7 @@ function draw(){
  put($("logs"),h);
  document.documentElement.dataset.f=pose;
  $("tc").content=getComputedStyle(document.documentElement).getPropertyValue("--g").trim();
- plant.set(pose,Math.min(1.35,.75+2*s.missed/g));if(shown>=0&&d>shown)plant.drink(d-shown);shown=d;
+ plant.grow(W);plant.set(pose,Math.min(1.35,.75+2*s.missed/g));if(shown>=0&&d>shown)plant.drink(d-shown);shown=d;
  var K={plain:0,gym:0,study:0},bar=$("bar"),top=Math.max(g,d);evs(k).forEach(function(e){K[flavour(e.s)]+=e.n});for(var x in K)bar.dataset[x]=K[x];bar.dataset.missed=s.missed;
  bar.firstChild.style.width=d/top*100+"%";bar.lastChild.style.width=s.missed/top*100+"%";$("done").textContent=d+" of "+g+" done";$("missed").textContent=(s.missed||"none")+" missed";
  if(navigator.setAppBadge&&S.srv.on)(s.missed?navigator.setAppBadge(s.missed):navigator.clearAppBadge()).catch(function(){});
@@ -246,18 +267,20 @@ function note(){var row=function(t,b,o){return"<div>"+esc(t)+"</div>"+(b?'<butto
  if(ios&&!alone)return row("Tap Share, then Add to Home Screen. The icon keeps its own data.");
  if(S.srv.err)return row(S.srv.err,"Fix","push");
  if(!S.srv.on)return row("Alerts are off","Set up","push");
- var m=["gym","study"].filter(function(i){return tie(i)&&!S.auto[i]});
- return m.length&&!S.hush?'<div>'+(m.length>1?"Gym and study aren't":tie(m[0]).name+" isn't")+' connected</div><button data-open="link">Connect</button>':""}
+ if(S.srv.old)return row("Your alert server needs an update","How","push");
+ var m=links().filter(function(i){return!S.auto[i]}).map(function(i){return i==="wake"?"alarm":tie(i).name.toLowerCase()}),z=m.length;
+ return z&&!S.hush?row("Your "+(z>1?m.slice(0,-1).join(", ")+" and "+m[z-1]+" aren't":m[0]+" isn't")+" connected","Connect","link"):""}
+function links(){return["wake","gym","study"].filter(function(i){return i==="wake"||tie(i)})}
 
 /* ---- alerts: the phone tells the server what's true, the server sends on time ---- */
 var qt,busy=false,again=false;
 function linked(){return!!S.srv.url}
 function queue(ms){clearTimeout(qt);if(linked()&&!$("d-set").open)qt=setTimeout(sync,ms)}
-function call(extra){var V=S.srv,k=today(),c=Object.assign({},S.cfg),on=V.on;
+function call(extra){var V=S.srv,k=today(),c=Object.assign({tapped:S.taps.length>4},S.cfg),on=V.on;
  return fetch(V.url+"/api",{method:"POST",keepalive:true,headers:{authorization:"Bearer "+V.token,"content-type":"application/json"},
   body:JSON.stringify(Object.assign({sig:V.sig,ack:V.ack,state:{cfg:c,offset:-new Date().getTimezoneOffset(),day:k,done:total(k),at:now(),last:evs(k).reduce(function(a,v){return Math.max(a,v.t)},0),gym:evs(k).filter(function(v){return v.s==="gym"}).map(function(v){return[v.t,v.n]}),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,run:S.run,ended:S.ended,on:V.on}},extra))})
  .then(function(r){return r.json().then(function(j){if(!r.ok)throw j.error||"bad";return j})})
- .then(function(j){V.next=j.next;V.key=j.key;V.got=j.got;var bad=j.dead?["Alerts stopped working","Turn them on again below."]:!V.on?0:"Notification"in window&&Notification.permission==="denied"?["Alerts are blocked","Open iPhone Settings, Notifications, Sips and allow them."]:j.lost>1?["The last "+j.lost+" alerts didn't arrive","If this phone was online, reconnect below."]:0;V.err=bad?bad[0]:"";V.tip=bad?bad[1]:"";if(on&&V.on&&!j.on)V.on=false; /* only if we already claimed to be on when we asked */
+ .then(function(j){V.next=j.next;V.key=j.key;V.got=j.got;V.old=V.on&&!(j.v>=2);var bad=j.dead?["Alerts stopped working","Turn them on again below."]:!V.on?0:"Notification"in window&&Notification.permission==="denied"?["Alerts are blocked","Open iPhone Settings, Notifications, Sips and allow them."]:j.lost>1?["The last "+j.lost+" alerts didn't arrive","If this phone was online, reconnect below."]:0;V.err=bad?bad[0]:"";V.tip=bad?bad[1]:"";if(on&&V.on&&!j.on)V.on=false; /* only if we already claimed to be on when we asked */
   if(j.hevy!==undefined){S.hevy.on=j.hevy;S.hevy.err=j.hevyErr==="key"?"Hevy didn't accept that key.":j.hevyErr?"Hevy isn't answering. Trying again soon.":""}
   var got=false;j.signals.forEach(function(s){if(s.id>V.ack){V.ack=s.id;if(heard(s))got=true}});
   save();if(got)queue(200);return j})}
@@ -265,7 +288,9 @@ function sync(){if(!linked())return Promise.resolve();if(busy){again=true;return
  return call().catch(function(e){S.srv.err=e==="taken"?"That server belongs to another phone":"Can't reach your alert server";S.srv.tip=e==="taken"?"":"Sips keeps trying.";if(e!=="taken")setTimeout(function(){queue(0)},3e4)})
  .then(function(){busy=false;save();draw();pstat();if(again){again=false;queue(300)}})}
 /* a session started, moved on or ended outside Sips */
-function heard(s){var g=tie(s.tie),ch;if(!g)return false;if(s.verb!=="done")S.auto[s.tie]=s.t;
+function heard(s){var g=tie(s.tie),ch;
+ if(s.verb==="wake"||s.verb==="sleep"){S.auto[s.verb]=s.t;s.drank=s.drank||evs(C.key(s.t)).some(function(e){return e.t<s.t});return C.applySignal(S,s)}
+ if(!g)return false;if(s.verb!=="done")S.auto[s.tie]=s.t;
  ch=C.applySignal(S,s);
  if(s.verb==="done"&&C.key(s.t)===today()){var hd=had(s.tie,s.start),n=C.tieSips(g,s.n)-hd;if(n>0)S.offers.push({n:n,s:s.tie,t:s.t,text:plural(s.n,g.unit)+" in Hevy"+(hd?", "+C.sips(hd)+" logged.":".")});ch=true}
  return ch}
@@ -273,7 +298,7 @@ function stop(t){var r=S.run;if(r&&(r.count||r.sip||r.opens!==1))S.ended[r.tie]=
 function when(t){return(C.key(t)===today()?"":new Date(t).toLocaleDateString("en",{weekday:"short"})+" ")+C.hm(t)}
 function pstat(){var V=S.srv,n=V.next;
  $("surl").value=V.url;$("onoff").textContent=V.on?"Turn alerts off":"Turn alerts on";$("test").hidden=!V.on;$("test").textContent=V.err?"Reconnect":"Send a test";
- $("pstat").textContent=V.err?V.err+". "+(V.tip||""):!V.on?V.key&&!V.ep?"Server found. Now allow notifications.":"Alerts are off.":"On."+(V.got?" Last one arrived "+when(V.got)+".":"")+(n?" Next: "+n.title.toLowerCase()+", "+when(n.t)+".":"");
+ $("pstat").textContent=!V.err&&V.old?"On, but your alert server is an old copy. In Cloudflare open sips-alerts, Settings, Builds, and connect it to bornsick.github.io with root directory sips/worker.":V.err?V.err+". "+(V.tip||""):!V.on?V.key&&!V.ep?"Server found. Now allow notifications.":"Alerts are off.":"On."+(V.got?" Last one arrived "+when(V.got)+".":"")+(n?" Next: "+n.title.toLowerCase()+", "+(S.cfg.wait&&C.key(n.t)!==today()?"when you wake up":when(n.t))+".":"");
  $("navp").textContent=V.on?"On":"Off"}
 /* check the address as soon as it's pasted */
 $("surl").onchange=function(){var V=S.srv,x=this.value.trim().replace(/\/+$/,"");if(x&&!/^https?:/.test(x))x="https://"+x;try{x=x?new URL(x).origin:""}catch(e){toast("That isn't a web address.");return}
@@ -299,7 +324,7 @@ $("test").onclick=function(){if(S.srv.err){turnOn();return}call({test:true}).the
 function fresh(){if(!("serviceWorker"in navigator))return;navigator.serviceWorker.ready.then(function(r){
   if(r.getNotifications)r.getNotifications().then(function(l){l.forEach(function(n){n.close()})}).catch(function(){});
   if(S.srv.on&&r.pushManager)r.pushManager.getSubscription().then(function(o){if(o&&o.endpoint&&o.endpoint!==S.srv.ep){S.srv.ep=o.endpoint;save();call({sub:o.toJSON()}).catch(function(){S.srv.ep=""})}}).catch(function(){})})}
-$("dep").onclick=function(){open("https://deploy.workers.cloudflare.com/?url=https://github.com/bornsick/bornsick.github.io/tree/main/sips/worker")};
+$("dep").onclick=function(){open("https://dash.cloudflare.com/?to=/:account/workers-and-pages/create")};
 function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
 /* ---- connections ---- */
 function sigUrl(p){return S.srv.url+"/s/"+S.srv.sig+"/"+p}
@@ -312,21 +337,22 @@ function claudeMsg(){var s=tie("study")||{per:2,sips:1};return[
 "3. When I say I'm done, take a break or change subject, run:","curl -X POST "+sigUrl("stop/study"),"",
 "If "+new URL(S.srv.url).host+" is blocked, tell me to allow it in this environment's network settings."].join("\n")}
 function lstat(){var ago=function(id,el,wait){var t=S.auto[id];$(el).textContent=S.run&&S.run.tie===id?"Running since "+C.hm(S.run.start)+".":t?"Connected. Last heard "+(C.key(t)===today()?"today at ":new Date(t).toLocaleDateString("en",{weekday:"long"})+" at ")+C.hm(t)+".":wait};
- ago("gym","gst","Not connected yet.");ago("study","sst","Not connected yet.");
+ ago("wake","wst","Not connected yet.");ago("gym","gst","Not connected yet.");ago("study","sst","Not connected yet.");
  $("hvst").textContent=S.hevy.err||(S.hevy.on?"Hevy key saved.":"");$("hvst").hidden=!$("hvst").textContent;
  $("hvb").textContent=S.hevy.on?"Remove Hevy key":"Add Hevy key"}
 $("hvb").onclick=function(){if(!S.srv.on){toast("Turn on alerts first.");return}
  var x=S.hevy.on?"":prompt("Paste your Hevy API key");if(!S.hevy.on&&(!x||!x.trim()))return;
  call({hevy:x.trim()}).then(function(){draw();lstat();toast(S.hevy.err||(S.hevy.on?"Hevy connected":"Hevy key removed"))},function(){toast("Couldn't reach your alert server.")})};
 $("cue").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else if(tie("gym"))copy(sigUrl("start/gym"),"Link copied");else toast("Add a Gym habit first.")};
+["wake","sleep"].forEach(function(v){$(v==="wake"?"cuw":"cus").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy(sigUrl(v),"Link copied")}});
 $("cl").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy(claudeMsg(),"Copied. Paste it in your project.")};
 
 /* ---- sheets ---- */
-function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="link")lstat();if(n==="week")fillWeek();$("d-"+n).showModal()}
+function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="link"){lstat();S.hush=1;save();draw()}if(n==="week")fillWeek();$("d-"+n).showModal()}
 function fill(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){if(f.elements[k])f.elements[k].value=S.cfg[k]})}
 function read(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){var e=f.elements[k];if(e&&e.value&&e.checkValidity())S.cfg[k]=k==="wake"||k==="sleep"?e.value:+e.value})}
 function sipt(){$("sipt").textContent="One sip counts as "+S.cfg.sip+" ml. To measure yours, empty your "+S.cfg.bottle+" ml bottle and count the sips."}
-function fillSet(){fill($("cfg"));pstat();$("navl").textContent=S.auto.gym&&S.auto.study?"Connected":"Not connected";sipt();
+function fillSet(){fill($("cfg"));pstat();var ln=links(),on=ln.filter(function(i){return S.auto[i]}).length;$("navl").textContent=on===ln.length?"All on":on+" of "+ln.length+" on";sipt();
  $("ties").innerHTML=S.cfg.ties.map(function(t,i){var f=function(k,l,x){return'<input data-t="'+i+'" data-k="'+k+'" aria-label="'+l+'" value="'+esc(t[k])+'" '+(x||'type="number" min="1" max="99" inputmode="numeric"')+">"};
   return'<div class="te"><div class="row">'+f("name","Habit name",'maxlength="24"')+'<button class="x" data-del="'+i+'">Remove</button></div>'+(t.type==="count"?
   '<div class="ln"><span>Every</span>'+f("per","How many")+f("unit","Unit",'maxlength="16"')+"<span>take</span>"+f("sips","Sips")+"<span>sips</span></div>":'<div class="ln o"><span>Take</span>'+f("sips","Sips")+"<span>sips</span></div>")+"</div>"}).join("")}
@@ -340,6 +366,7 @@ function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="",fl=["plain","study
  for(var i=6;i>=0;i--){var k=C.addDays(today(),-i),d=total(k);if(d>=g)hit++;var by={plain:0,gym:0,study:0};evs(k).forEach(function(e){src[e.s]=(src[e.s]||0)+e.n;by[flavour(e.s)]+=e.n});
   h+='<div><div class="c">'+fl.map(function(f){return'<i class="'+f+'" style="height:'+by[f]/Math.max(g,d)*100+'%"></i>'}).join("")+'</div><b>'+d+"</b>"+new Date(k+"T12:00").toLocaleDateString("en",{weekday:"short"})+"</div>"}
  $("wk").innerHTML=h;$("wks").textContent="Goal reached on "+hit+" of 7 days. A full bar is "+g+" sips.";
+ $("grw").textContent=Cactus.plan(Object.keys(S.won||{}).length);
  var ks=Object.keys(src).sort(function(a,b){return src[b]-src[a]}),mx=src[ks[0]]||1,nm={tap:"Sips",glass:"Glass",bottle:"Bottle"};
  $("srcs").innerHTML=ks.map(function(s){return'<div class="src"><span>'+esc(nm[s]||(tie(s)||{}).name||"Removed habit")+'</span><div><i class="'+flavour(s)+'" style="width:'+src[s]/mx*100+'%"></i></div><span>'+src[s]+"</span></div>"}).join("")||"<p>Log a sip and it shows up here.</p>"}
 function endCalc(){var t=tie(S.run.tie),n=Math.max(0,+$("end").elements.n.value||0),x=Math.max(0,C.tieSips(t,n)-C.tieSips(t,S.run.count));$("endb").textContent=x?"Finish and add "+C.sips(x):"Finish";return{n:n,x:x}}
@@ -354,6 +381,7 @@ document.addEventListener("click",function(e){
  if(b.id==="no"){S.offers.shift();save();draw();return}
  if(b.id==="main"){var of=S.offers.shift();if(of)add(of.n,of.s,of.t);else add(+d.n,S.run?S.run.tie:"tap");return}
  if(d.open)open_(d.open);
+ else if("untap"in d)untap();
  else if("close"in d)b.closest("dialog").close();
  else if(d.add)add(+d.add,S.run?S.run.tie:"tap");
  else if(b.id==="glass"||b.id==="bottle")add(nSips(S.cfg[b.id]),S.run?S.run.tie:b.id);
@@ -367,10 +395,12 @@ document.addEventListener("click",function(e){
  else if(d.new){S.cfg.ties.push(d.new==="count"?{id:rid(6),type:"count",name:"New session",unit:"round",per:1,sips:1,quiet:60}:{id:rid(6),type:"once",name:"New habit",sips:3});changed();fillSet()}
 });
 $("d-set").addEventListener("close",function(){queue(300)});
-document.addEventListener("visibilitychange",function(){if(document.hidden){if(!linked())return;if(busy)call().catch(function(){});else sync()}else{draw();queue(300);fresh()}});
+document.addEventListener("visibilitychange",function(){if(document.hidden){if(!linked())return;if(busy)call().catch(function(){});else sync()}else here()});
 addEventListener("online",function(){queue(300)});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
 setInterval(draw,30000);
-save();draw();queue(300);fresh();
+/* you just opened Sips, so you're up */
+function here(){if(C.alive(S,now()))save();draw();queue(300);inbox().then(fresh);setTimeout(inbox,1500)}
+save();here();
 if(!S.ready){fill($("first"));$("d-first").showModal();Cactus.make($("cactus0")).set("done")}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();

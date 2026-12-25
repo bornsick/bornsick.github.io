@@ -11,6 +11,7 @@
   var WIND_DOWN = 60;      /* no alerts in the last hour before bed */
   var FIRST = 10;          /* first slot, minutes after waking */
   var CAP_ML_HOUR = 700;   /* never ask for more than this per hour */
+  var LIE_IN = 120;        /* alarm connected but silent so far: start the day this long after the usual time */
   var DAY_ROLL = 4;        /* sips before 04:00 belong to the day before */
 
   function mins(hm) { var p = String(hm).split(":"); return (+p[0]) * 60 + (+p[1] || 0); }
@@ -32,9 +33,42 @@
 
   function goalSips(cfg) { return Math.max(1, Math.round(cfg.goal * 1000 / cfg.sip)); }
 
-  function slots(cfg, k) {
+  /* When day k runs, in minutes from midnight. Once an alarm is connected the day starts when you do:
+     cfg.wait  an alarm is connected
+     cfg.up    { k, m, a } the day that has started, and when. a: only an alarm says so, and there may be a later one
+     cfg.down  { k, t } went to bed, so nothing more that day */
+  function hours(cfg, k) {
     var w = mins(cfg.wake), s = mins(cfg.sleep);
     if (s <= w) s += 1440;
+    if (cfg.up && cfg.up.k === k) w = cfg.up.m; else if (cfg.wait) w += LIE_IN;
+    return { w: w, s: s };
+  }
+  function minute(ms) { var m = mins(hm(ms)); return m < DAY_ROLL * 60 ? m + 1440 : m; }
+
+  /* A sign you're awake: Sips was opened, a session began. sure: a sip was logged, so it counts even before the usual time. */
+  function alive(S, t, sure) {
+    var c = S.cfg, k = key(t), p = mins(c.wake), m = minute(t);
+    if (c.up && c.up.k === k && c.up.a) { c.up = { k: k, m: c.up.m }; return true; }
+    if (!c.wait || (c.up && c.up.k >= k) || (!sure && m < p)) return false;
+    c.up = { k: k, m: Math.min(m, p + LIE_IN) }; return true;
+  }
+  function clock(S, s) {
+    var c = S.cfg, k = key(s.t), p = mins(c.wake), m = minute(s.t), first = !c.wait, ch = first, h = hours(c, k);
+    if (s.verb === "sleep") {
+      if (m < h.s - 240 || (c.down && c.down.t >= s.t)) return false; /* a nap isn't bedtime */
+      c.down = { k: k, t: s.t }; return true;
+    }
+    c.wait = true;
+    if (c.down && c.down.k === k && c.down.t < s.t) { c.down = null; ch = true; } /* that was an evening nap */
+    if (c.up && c.up.k > k) return ch;
+    if (c.up && c.up.k === k && c.up.m <= m && !(c.up.a && !s.drank && m - c.up.m <= LIE_IN)) return ch; /* already up */
+    if (s.drank || m > p + 360) c.up = { k: k, m: first ? p : p + LIE_IN }; /* some other alarm, later in the day */
+    else c.up = { k: k, m: m, a: 1 }; /* with several alarms, the last one you stop is the one that got you up */
+    return true;
+  }
+
+  function slots(cfg, k) {
+    var h = hours(cfg, k), w = h.w, s = h.s;
     var out = [], last = s - WIND_DOWN, m;
     for (m = w + FIRST; m <= last; m += cfg.every) out.push({ t: at(k, m) });
     if (!out.length) out.push({ t: at(k, w + FIRST) });
@@ -90,12 +124,13 @@
      ignored: how many alerts in a row had no sip logged after them */
   function wording(cfg, a, list, i, done, ignored) {
     var goal = list[list.length - 1].due, f = ahead(cfg, list, i, done), last = i === list.length - 1;
+    var it = a.ask === 1 ? "it" : "them", tap = cfg.tapped ? "" : "Then tap here to log " + it + ". "; /* cfg.tapped: they know by now */
     var body = done + " of " + goal + " done, " + (a.missed || "none") + " missed.";
-    if (!i && !done) body = "First of the day. " + goal + " to go.";
-    else if (ignored % 3 === 2) body += " Already drank? Tap to log it.";
+    if (!i && !done) body = "First of the day, " + goal + " to go.";
+    else if (ignored % 3 === 2) tap = "Already drank? Tap here to log " + it + ". ";
     else if (last) body += done + a.ask >= goal ? " This finishes the day." : " Last one today.";
     else if (a.missed) body += f.t === list[i].t ? " This catches you up." : f.t ? " Answer each alert and you're caught up by " + hm(f.t) + "." : " You can still reach " + f.end + " today.";
-    return { title: "Take " + sips(a.ask), body: body };
+    return { title: "Take " + sips(a.ask), body: tap + body };
   }
 
   function rule(t) { return sips(t.sips) + " every " + (t.per === 1 ? t.unit : t.per + " " + t.unit + "s"); }
@@ -110,6 +145,7 @@
       n = d ? 0 : done;
       var ignored = 0;
       list.forEach(function (o, i) {
+        if (cfg.down && cfg.down.k === kk && o.t >= cfg.down.t) return;
         var a = askAt(cfg, list, i, n);
         /* a sip or two isn't worth a buzz: let it roll into the next one */
         if (!a.ask || (a.ask * 3 <= a.share && i < list.length - 1)) return;
@@ -128,8 +164,11 @@
        start  a session begins, or is still going
        touch  n more sets or questions were done
        stop   it ended
-       done   it ended and Hevy says how many sets there were */
+       done   it ended and Hevy says how many sets there were
+       wake   the alarm was stopped (drank: sips were already logged that day)
+       sleep  going to bed */
   function applySignal(S, s) {
+    if (s.verb === "wake" || s.verb === "sleep") return clock(S, s);
     var t = S.cfg.ties.filter(function (x) { return x.id === s.tie && x.type === "count"; })[0], r = S.run, mine = r && r.tie === s.tie;
     if (!t) return false;
     S.ended = S.ended || {};
@@ -140,6 +179,7 @@
     }
     /* Hevy gets opened again to look at the workout you just finished. That isn't a new one. */
     if (s.verb === "start" && s.tie === "gym" && s.t < (S.ended.gym || 0) + 60 * MIN) return false;
+    alive(S, s.t);
     if (mine && s.t < r.start) return false;
     expire(S, s.t); r = S.run; mine = r && r.tie === s.tie;
     var opens = s.verb === "start" ? s.k || 1 : 0;
@@ -163,7 +203,7 @@
   /* count sets or questions -> sips owed by the tie's rule */
   function tieSips(tie, count) { return Math.floor(count / tie.per) * tie.sips; }
 
-  var api = { mins: mins, hm: hm, key: key, addDays: addDays, at: at, goalSips: goalSips, slots: slots,
+  var api = { mins: mins, hm: hm, key: key, addDays: addDays, at: at, goalSips: goalSips, slots: slots, hours: hours, alive: alive,
     capFor: capFor, askAt: askAt, status: status, upcoming: upcoming, applySignal: applySignal, quiet: quiet, expire: expire, zone: zone, tieSips: tieSips, sips: sips, rule: rule };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(this);

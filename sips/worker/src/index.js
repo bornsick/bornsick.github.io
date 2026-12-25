@@ -1,6 +1,6 @@
 /* Sips alerts: one private object that knows today's sips and sends the next alert on time.
    /api   the phone, with its secret token (the first phone to connect owns the server)
-   /s/KEY signals from Shortcuts or Claude. This key can start, stop and nudge, never read.
+   /s/KEY signals from Shortcuts or Claude. This key can start, stop, nudge, wake and sleep, never read.
           Every alert also reports back here when it lands, so Sips can tell you if they stop landing.
    Hevy has no "workout started" event, so opening Hevy starts the session and we ask Hevy when it's finished. */
 import { DurableObject } from "cloudflare:workers";
@@ -68,11 +68,11 @@ export class Sips extends DurableObject {
     await this.next();
     let test;
     if (b.test) {
-      const n = d.next, day = n && C.key(n.t) !== C.key(Date.now()) ? "tomorrow at " : "at ";
-      test = await this.push({ title: "Alerts are on", body: n ? "Next one " + day + C.hm(n.t) + ": " + n.title.toLowerCase() + "." : "This is how they look.", tag: "test" });
+      const n = d.next, later = n && C.key(n.t) !== C.key(Date.now()), day = later && d.state.cfg.wait ? "when you wake up" : (later ? "tomorrow at " : "at ") + (n ? C.hm(n.t) : "");
+      test = await this.push({ title: "Alerts are on", body: n ? "Next one " + day + ": " + n.title.toLowerCase() + "." : "This is how they look.", tag: "test" });
     }
     const late = Date.now() - (+this.env.TEST_LATE || 120000);
-    return out({ pid: d.pid || 0, arr: d.arr || 0, got: d.got || 0, lost: (d.out || []).filter(o => o.t < late).length,
+    return out({ v: 2, pid: d.pid || 0, arr: d.arr || 0, got: d.got || 0, lost: (d.out || []).filter(o => o.t < late).length,
        key: d.keys.pub, signals: d.signals, next: d.next ? { t: d.next.t, title: d.next.title } : null, on: !!d.sub, dead: !!d.dead, hevy: !!d.hevy, hevyErr: d.hevyErr || "", test });
   }
 
@@ -92,7 +92,7 @@ export class Sips extends DurableObject {
       if (!t || !n) return out({ error: "use /nudge/study?n=10" }, 400);
       this.apply(this.add({ verb: "touch", tie: id, n, t: now }));
       const s = C.tieSips(t, n);
-      if (s) await this.push({ title: "Take " + C.sips(s), body: Math.max(n, S.run ? S.run.count : 0) + " " + t.unit + "s so far. " + C.rule(t) + ".", tag: "nudge" });
+      if (s) await this.push({ title: "Take " + C.sips(s), body: "Then tap here to log " + (s === 1 ? "it" : "them") + ". " + Math.max(n, S.run ? S.run.count : 0) + " " + t.unit + "s so far.", tag: "nudge", log: { n: s, s: id } });
     } else if (verb === "start" || verb === "stop") {
       const t = tie(id); if (!t) return out({ error: "unknown habit" }, 400);
       C.expire(S, now);
@@ -106,9 +106,11 @@ export class Sips extends DurableObject {
           await this.push({ title: t.name + " time", body: every + (gym && d.hevy ? " No need to log them, Sips asks at the end." : " Hourly alerts are paused."), tag: "cue" });
         } else if (going && now - Math.max(c.t, S.last || 0) > 20 * 60000) { /* back in Hevy between sets, and no sip for a while */
           c.t = now;
-          await this.push({ title: "Sip before the next set", body: Math.round((now - c.from) / 60000) + " min in. " + every, tag: "cue" });
+          await this.push({ title: "Sip before the next set", body: "Then tap here to log it. " + Math.round((now - c.from) / 60000) + " min in.", tag: "cue", log: { n: t.sips, s: id } });
         }
       }
+    } else if (verb === "wake" || verb === "sleep") { /* the alarm was stopped, or Sleep turned on */
+      this.apply(this.add({ verb, t: now, drank: S.day === k && S.done > 0 && (S.last || 0) < now }));
     } else return out({ error: "unknown signal" }, 400);
     await this.next();
     return out({ result: "ok", session: S.run ? S.run.tie : null });
@@ -146,7 +148,7 @@ export class Sips extends DurableObject {
       /* same sum as the app, so the alert and the screen agree */
       const had = (S.gym || []).reduce((a, x) => a + (x[0] >= start - 6e5 ? x[1] : 0), 0), left = C.tieSips(g, n) - had;
       if (S.on && now - t < 36e5 && left > 0)
-        await this.push({ title: "Drank " + C.sips(left) + "?", body: n + (n === 1 ? " set" : " sets") + " in Hevy" + (had ? ", " + C.sips(had) + " logged" : "") + ". Tap to add " + (had ? "the rest." : "them."), tag: "cue" });
+        await this.push({ title: "Drank " + C.sips(left) + "?", body: n + (n === 1 ? " set" : " sets") + " in Hevy" + (had ? ", " + C.sips(had) + " logged" : "") + ". Tap to add " + (had ? "the rest." : "them."), tag: "cue", log: { n: left, s: "gym" } });
     }
   }
 
@@ -170,7 +172,7 @@ export class Sips extends DurableObject {
   async alarm() {
     const d = this.d, now = Date.now(), a = d.next && d.next.t <= now + 1000 ? d.next : null;
     if (a && now < a.t + 20 * 60000) {
-      const st = await this.push({ title: a.title, body: a.body, missed: a.missed, tag: "sips" });
+      const st = await this.push({ title: a.title, body: a.body, missed: a.missed, tag: "sips", log: { n: a.ask, s: "tap" } });
       if (st >= 500 || st === 429) return this.ctx.storage.setAlarm(now + 60000); /* push service is down: same alert, a minute later */
     }
     if (d.poll) await this.hevy();
@@ -180,6 +182,7 @@ export class Sips extends DurableObject {
   async push(data) {
     const d = this.d; if (!d.sub) return 0;
     const id = d.pid = (d.pid || 0) + 1; let st = 0;
+    if (data.log) data = { ...data, log: { ...data.log, at: Date.now(), key: Date.now() + "." + id } }; /* tapping the alert logs this, once */
     for (let i = 0; i < 2; i++) {
       if (i) await new Promise(r => setTimeout(r, 1500));
       try {

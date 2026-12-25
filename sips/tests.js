@@ -31,7 +31,7 @@ ok("alerts: silent while a session runs", function () {
   assert(C.upcoming(cfg, K, 5, T("14:00"), T("15:30"))[0].t >= T("15:30")); });
 ok("alerts: say what to do, done, missed, and the way back", function () {
   var a = C.upcoming(cfg, K, 10, T("14:00"), 0, T("13:30"))[0]; assert.equal(a.title, "Take 12 sips");
-  assert(/^10 of 75 done, 22 missed\. Answer each alert and you're caught up by 17:10\.$/.test(a.body), a.body); });
+  assert(/^Then tap here to log them\. 10 of 75 done, 22 missed\. Answer each alert and you're caught up by 17:10\.$/.test(a.body), a.body); });
 ok("alerts: 'caught up by' comes true, for every goal and pace", function () {
   [2, 3, 4].forEach(function (goal) { [30, 60, 90].forEach(function (every) { [0, 5, 12, 20].forEach(function (d0) {
     var c = Object.assign({}, cfg, { goal: goal, every: every }), a = C.upcoming(c, K, d0, T("13:00"), 0, T("12:59"))[0], m = / by (\d\d:\d\d)/.exec(a.body), d = d0, now = T("13:00");
@@ -93,4 +93,33 @@ ok("the home screen and the lock screen give the same way back", function () { v
     var by = /caught up by (\d\d:\d\d)/.exec(a.body), end = /still reach (\d+)/.exec(a.body), now = /catches you up/.test(a.body);
     if (by) assert.equal(C.hm(r.back), by[1]); if (end) { assert(!r.back); assert.equal(r.end, +end[1]); } if (now) assert.equal(r.back, r.at); seen[by ? "by" : end ? "end" : now ? "now" : "none"] = 1; } });
   assert(seen.by && seen.end && seen.now); });
+var DAY1 = C.addDays(K, 1), up = function (S, hm, more) { return C.applySignal(S, Object.assign({ verb: "wake", t: T(hm) }, more)); }, first = function (S, k) { return C.hm(C.slots(S.cfg, k || K)[0].t); };
+ok("alerts say how to log them, and stop explaining once you know", function () { var known = Object.assign({}, cfg, { tapped: true }), a = C.upcoming(known, K, 10, T("12:30"), 0, T("12:20"))[0];
+  assert(!/tap/i.test(a.body), a.body); assert(/^10 of 75 done/.test(a.body)); });
+ok("no alarm connected: the day runs on the usual times", function () { var S = S0(); assert(!C.alive(S, T("09:30"), true)); assert.equal(first(S), "08:10"); });
+ok("the day starts when the alarm is stopped, early or late", function () { ["05:40", "07:15", "08:00", "10:45", "13:30"].forEach(function (x) { var S = S0(); assert(up(S, x)); var l = C.slots(S.cfg, K);
+  assert.equal(l[0].t, T(x) + 10 * m); assert.equal(l[l.length - 1].due, 75); assert.equal(C.status(S.cfg, K, 0, T(x) + 15 * m).missed, 0); }); });
+ok("a morning without an alarm waits, then starts by itself", function () { var S = S0(); up(S, "08:00"); assert.equal(first(S, DAY1), "10:10"); assert.equal(C.status(S.cfg, DAY1, 0, C.at(DAY1, 600)).missed, 0); });
+ok("opening Sips starts the day, but not before the usual time; a sip always does", function () {
+  var S = S0(); S.cfg.wait = true; assert(!C.alive(S, T("07:20"))); assert(C.alive(S, T("08:40"))); assert.equal(first(S), "08:50"); assert(!C.alive(S, T("09:40")));
+  S = S0(); S.cfg.wait = true; assert(C.alive(S, T("07:20"), true)); assert.equal(first(S), "07:30");
+  S = S0(); S.cfg.wait = true; assert(C.alive(S, T("15:00"))); assert.equal(first(S), "10:10"); /* first look at 15:00: those hours do count */
+  S = S0(); S.cfg.wait = true; C.applySignal(S, { verb: "start", tie: "study", t: T("09:00") }); assert.equal(first(S), "09:10"); });
+ok("several alarms: the last one before you're up counts, a later one doesn't", function () {
+  var S = S0(); up(S, "07:00"); assert(up(S, "07:20")); assert.equal(first(S), "07:30"); C.alive(S, T("08:05")); assert(!up(S, "08:30")); assert.equal(first(S), "07:30");
+  S = S0(); up(S, "07:00"); assert(!up(S, "08:00", { drank: true })); assert.equal(first(S), "07:10");
+  S = S0(); up(S, "07:00"); assert(!up(S, "15:00")); assert.equal(first(S), "07:10"); });
+ok("trying the wake-up link in the afternoon doesn't move today", function () { var S = S0(); assert(up(S, "16:00")); assert.equal(first(S), "08:10"); assert.equal(first(S, DAY1), "10:10"); });
+ok("the alarm and an earlier look at Sips: the earlier one wins", function () { var S = S0(); S.cfg.wait = true; C.alive(S, T("08:30")); up(S, "07:45"); assert.equal(first(S), "07:55"); });
+ok("bedtime ends today only, and an afternoon nap doesn't", function () { var S = S0(), bed = function (h) { return C.applySignal(S, { verb: "sleep", t: T(h) }); };
+  assert(!bed("14:00")); assert(bed("20:30")); assert.equal(C.key(C.upcoming(S.cfg, K, 10, T("20:31"), 0, 0)[0].t), DAY1);
+  assert(up(S, "20:50")); assert.equal(C.upcoming(S.cfg, K, 10, T("20:51"), 0, 0)[0].t, T("21:10")); assert.equal(first(S), "08:10"); });
+ok("wake and bed after midnight", function () { var S = S0(); S.cfg.wake = "11:00"; S.cfg.sleep = "03:00"; up(S, "11:30"); assert.equal(first(S), "11:40");
+  assert(C.applySignal(S, { verb: "sleep", t: T("01:30") + 864e5 })); assert.equal(S.cfg.down.k, K); assert.equal(C.key(C.upcoming(S.cfg, K, 0, T("01:31") + 864e5, 0, 0)[0].t), DAY1); });
+ok("phone and server land on the same day whatever order they hear things", function () {
+  var sig = [["07:00"], ["07:20"], ["07:45"]], a = S0(), b = S0(); a.cfg.wait = b.cfg.wait = true;
+  sig.forEach(function (s) { up(a, s[0]); }); C.alive(a, T("08:10"));
+  C.alive(b, T("08:10")); sig.forEach(function (s) { up(b, s[0]); }); assert.equal(first(a), first(b)); });
+var P = require("./cactus.js").Cactus;
+ok("every goal day adds something, with its own words", function () { for (var i = 1; i < 200; i++) { assert(/^(grew|got|has) (a|another) [a-z ]+$/.test(P.news(i)), P.news(i)); assert(!/undefined|NaN/.test(P.plan(i))); } });
 console.log("ALL PASS " + n);

@@ -56,22 +56,58 @@
   };
   var SPINES = [[.13, -22], [.17, 22], [.34, -24], [.38, 24]], ALT = { ok: "The cactus is doing fine", dry: "The cactus is drooping", gym: "The cactus is flexing", study: "The cactus is reading", done: "The cactus is in bloom", sleep: "The cactus is asleep" };
 
+  /* What each goal day adds. Ordinary days grow a flower: 8 places, then the next colour. Nothing is ever taken away. */
+  var GIFT = { 3: "arm", 7: "pot", 14: "baby", 21: "pot", 30: "arm", 45: "pot", 60: "baby", 100: "pot" },
+    POTS = ["a painted pot", "a blue pot", "a china pot", "a gold pot"], PETAL = [["pink", "#FF5F93", "#FFD23F"], ["yellow", "#FFC933", "#E4582F"], ["white", "#FFFFFF", "#FFC933"], ["purple", "#A06BF0", "#FFD23F"]];
+  function grown(n) { var r = { arm: 0, pot: 0, baby: 0, flower: 0 }, i; for (i = 1; i <= n; i++) r[GIFT[i] || "flower"]++; return r; }
+  function thing(n) {
+    var w = GIFT[n], g = grown(n);
+    return w === "arm" ? (g.arm > 1 ? "another little arm" : "a little arm") : w === "pot" ? POTS[g.pot - 1] : w === "baby" ? (g.baby > 1 ? "another baby cactus" : "a baby cactus") : "a " + PETAL[Math.floor((g.flower - 1) / 8) % 4][0] + " flower";
+  }
+  function news(n) { var w = GIFT[n]; return (w === "pot" ? "got " : w === "baby" ? "has " : "grew ") + thing(n); }
+  function plan(n) {
+    var i = n + 1, s = (n ? n + (n === 1 ? " goal day" : " goal days") + " so far. The next one brings " : "Every day you reach your goal, it grows. The first one brings ") + thing(i) + ".";
+    if (!GIFT[i]) { while (i <= 100 && !GIFT[i]) i++; if (GIFT[i]) s += " Goal day " + i + " brings " + thing(i) + "."; }
+    return s + " A missed day never takes anything away.";
+  }
+  function flower(c) { return [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cy="-7.5" rx="5.6" ry="7.5" fill="' + c[1] + '" transform="rotate(' + a + ')"/>'; }).join("") + '<circle r="4.6" fill="' + c[2] + '"/>'; }
+  function pot(i) {
+    var c = [["#E4582F", "#B93F1B", "#F4744C"], ["#E4582F", "#B93F1B", "#F4744C"], ["#3566D6", "#234BA8", "#5685F2"], ["#FFFFFF", "#D5DDEE", "#FFFFFF"], ["#F0AE1C", "#C4860B", "#FFD04A"]][i], x, d = "";
+    if (i === 1) { for (x = 0; x < 11; x++) d += (x ? "L" : "M") + (137 + x * 11.6) + " " + (x % 2 ? 367 : 381); d = line(d, 5, "#fff") + [130, 156, 182, 208, 234, 260].map(function (x) { return '<circle cx="' + x + '" cy="329" r="4" fill="#fff"/>'; }).join(""); }
+    if (i === 2) d = [[143, 366], [169, 366], [195, 366], [221, 366], [247, 366], [156, 384], [182, 384], [208, 384], [234, 384]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="#fff"/>'; }).join("");
+    if (i === 3) d = line("M120 329H270", 5, "#2F5BD0") + line("M137 374q7-11 14.5 0t14.5 0t14.5 0t14.5 0t14.5 0t14.5 0t14.5 0t14.5 0", 5, "#2F5BD0") + line("M144 390H246", 4, "#2F5BD0");
+    if (i === 4) d = '<path d="M195 356l5 10.400 11.400 1.500-8.300 7.900 2 11.300-10.100-5.400-10.100 5.400 2-11.300-8.300-7.900 11.400-1.500z" fill="#fff"/>';
+    return '<path d="M124 338H266L251 396Q249 404 241 404H149Q141 404 139 396Z" fill="' + c[0] + '"/><path d="M124 338H266L262 353H128Z" fill="' + c[1] + '"/><rect x="110" y="314" width="170" height="30" rx="9" fill="' + c[2] + '"/>' + d;
+  }
+  function baby(x, top) {
+    return '<g transform="translate(' + x + ' 0)">' + line("M0 386V366", 27, "#1F7F43") + line("M-2 386V366", 22, "#2FA45C") + eye(-6, 368, 2.6) + eye(5, 368, 2.6) + line("M-4 374q3.500 3.500 7 0", 2.4) + '<path d="M-17 384H17L13 404H-13Z" fill="#E4582F"/><rect x="-20" y="380" width="40" height="8" rx="3" fill="#F4744C"/>' + (top ? '<g transform="translate(0 353) scale(.8)">' + flower(PETAL[0]) + "</g>" : "") + "</g>";
+  }
+
   function make(box) {
-    box.innerHTML = '<svg viewBox="45 34 300 386" preserveAspectRatio="xMidYMax meet" role="img" style="overflow:visible"><ellipse cx="195" cy="404" rx="128" ry="14" fill="#000" opacity=".13"/>' +
-      '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="46"/><path stroke-width="46"/><g class="flex"><ellipse cx="128" cy="224" rx="27" ry="21" fill="#2FA45C"/><ellipse cx="262" cy="224" rx="27" ry="21" fill="#1F7F43"/><path stroke-width="5" stroke="#17693A" d="M114 213q14-9 28 0M248 213q14-9 28 0"/></g><path stroke-width="104"/><path stroke-width="90" transform="translate(-7)"/><path stroke-width="5"/><path stroke-width="3.4" stroke="#fff" opacity=".85"/></g>' +
-      "<g></g>" + '<g><path d="M124 338H266L251 396Q249 404 241 404H149Q141 404 139 396Z" fill="#E4582F"/><path d="M124 338H266L262 353H128Z" fill="#B93F1B"/><rect x="110" y="314" width="170" height="30" rx="9" fill="#F4744C"/></g>' +
-      '<g><path d="M195 300L138 284V340L195 356L252 340V284Z" fill="#FF7A4D"/><path d="M195 294L146 280V328L195 343L244 328V280Z" fill="#fff"/>' + line("M195 294V343", 4, "#D8DCE6") + line("M157 297l26 7M157 311l26 7M233 297l-26 7M233 311l-26 7", 4, "#9AA3B8") + "</g><g></g></svg>";
-    var svg = box.firstChild, g = svg.children, P = g[1].children, face = g[2], book = g[4], rain = g[5], cur = null, to, name = "", raf = 0, kick = 0;
+    box.innerHTML = '<svg viewBox="45 34 300 386" preserveAspectRatio="xMidYMax meet" role="img" style="overflow:visible"><ellipse cx="195" cy="404" rx="128" ry="14" fill="#000" opacity=".13"/><g class="pals"></g>' +
+      '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="twigL" stroke-width="24"/><path class="twigR" stroke-width="24"/><path class="armL" stroke-width="46"/><path class="armR" stroke-width="46"/><g class="flex"><ellipse cx="128" cy="224" rx="27" ry="21" fill="#2FA45C"/><ellipse cx="262" cy="224" rx="27" ry="21" fill="#1F7F43"/><path stroke-width="5" stroke="#17693A" d="M114 213q14-9 28 0M248 213q14-9 28 0"/></g><path class="back" stroke-width="104"/><path class="front" stroke-width="90" transform="translate(-7)"/><path class="ribs" stroke-width="5"/><path class="spines" stroke-width="3.4" stroke="#fff" opacity=".85"/></g>' +
+      '<g class="bloom"></g><g class="face"></g><g class="pot">' + pot(0) + '</g>' +
+      '<g class="book"><path d="M195 300L138 284V340L195 356L252 340V284Z" fill="#FF7A4D"/><path d="M195 294L146 280V328L195 343L244 328V280Z" fill="#fff"/>' + line("M195 294V343", 4, "#D8DCE6") + line("M157 297l26 7M157 311l26 7M233 297l-26 7M233 311l-26 7", 4, "#9AA3B8") + '</g><g class="rain"></g></svg>';
+    var svg = box.firstChild, E = {}, cur = null, to, name = "", raf = 0, kick = 0, had = -1, G = grown(0);
+    ["pals", "twigL", "twigR", "armL", "armR", "flex", "back", "front", "ribs", "spines", "bloom", "face", "pot", "book", "rain"].forEach(function (c) { E[c] = svg.querySelector("." + c); });
+    function put(c, d, col) { E[c].setAttribute("d", d); if (col) E[c].setAttribute("stroke", col); }
+    /* a side shoot, always on the outside of the forearm whichever way that points, and the flower on the hand */
+    function twig(q, d) { var u = [d * Math.cos(q[5]), Math.sin(q[5])], w = -u[1], n = [-d * u[1] * w, d * u[0] * w], x = q[2] + u[0] * q[4] * .45, y = q[3] + u[1] * q[4] * .45; return "M" + f(x) + " " + f(y) + "Q" + f(x + n[0] * 38) + " " + f(y + n[1] * 38) + " " + f(x + n[0] * 38 + u[0] * 26) + " " + f(y + n[1] * 38 + u[1] * 26); }
+    function hand(q, d) { var L = q[6] + 15; return [q[2] + d * (q[4] * Math.cos(q[5]) + L * Math.cos(q[7])), q[3] + q[4] * Math.sin(q[5]) + L * Math.sin(q[7]), d * (q[7] * 180 / Math.PI + 90)]; }
+    function elbow(q, d) { return [q[2] + d * 14, q[3] + 10, 0]; }
     function paint(v) {
       var b = v.slice(0, 6), front = rgb(v.slice(22, 25)), back = rgb(v.slice(25, 28)); b[5] -= kick; b[3] -= kick / 2;
       var body = "M195 330C" + b.map(f).join(" "), i, d, q;
-      P[0].setAttribute("d", arm(v.slice(6, 14), -1)); P[0].setAttribute("stroke", front); P[1].setAttribute("d", arm(v.slice(14, 22), 1)); P[1].setAttribute("stroke", back);
-      P[3].setAttribute("d", body); P[3].setAttribute("stroke", back); P[4].setAttribute("d", body); P[4].setAttribute("stroke", front);
+      var l = v.slice(6, 14), r = v.slice(14, 22);
+      put("armL", arm(l, -1), front); put("armR", arm(r, 1), back);
+      put("twigR", G.arm > 0 ? twig(r, 1) : "", back); put("twigL", G.arm > 1 ? twig(l, -1) : "", front);
+      put("back", body, back); put("front", body, front);
       for (d = "", i = 0; i <= 8; i++) { q = on(b, .06 + i * .055, -20); d += (i ? "L" : "M") + f(q[0]) + " " + f(q[1]); }
       for (i = 0; i <= 8; i++) { q = on(b, .06 + i * .055, 11); d += (i ? "L" : "M") + f(q[0]) + " " + f(q[1]); }
-      P[5].setAttribute("d", d); P[5].setAttribute("stroke", back);
-      P[6].setAttribute("d", SPINES.map(function (s) { var q = on(b, s[0], s[1]); return "M" + f(q[0] - 6) + " " + f(q[1] - 4) + "l6 6 6-6"; }).join(""));
-      q = on(b, .82, 0); face.setAttribute("transform", "translate(" + f(q[0]) + " " + f(q[1]) + ") rotate(" + f(q[2] * .45) + ")"); cur = v;
+      put("ribs", d, back);
+      put("spines", SPINES.map(function (s) { var q = on(b, s[0], s[1]); return "M" + f(q[0] - 6) + " " + f(q[1] - 4) + "l6 6 6-6"; }).join(""));
+      [hand(l, -1), hand(r, 1), on(b, .52, -36), on(b, .42, 38), on(b, .23, 16), elbow(l, -1), elbow(r, 1), on(b, .33, -36)].forEach(function (q, i) { if (E.bloom.children[i]) E.bloom.children[i].setAttribute("transform", "translate(" + f(q[0]) + " " + f(q[1]) + ") rotate(" + f(q[2]) + ")"); });
+      q = on(b, .82, 0); E.face.setAttribute("transform", "translate(" + f(q[0]) + " " + f(q[1]) + ") rotate(" + f(q[2] * .45) + ")"); cur = v;
     }
     function go(ms, bump) {
       var a = cur, t0 = 0; cancelAnimationFrame(raf);
@@ -87,20 +123,27 @@
         var v = flat(POSE[how]); if (how === "dry") v = mix(flat(POSE.ok), v, droop).map(function (x, i) { return i > 5 && i < 22 ? v[i] : x; });
         if (to && v.join() === to.join() && how === name) return;
         to = v;
-        if (how !== name) { name = how; face.innerHTML = FACE[how]; book.style.display = how === "study" ? "" : "none"; P[2].style.opacity = how === "gym" ? 1 : 0; svg.setAttribute("aria-label", ALT[how]); }
+        if (how !== name) { name = how; E.face.innerHTML = FACE[how]; E.book.style.display = how === "study" ? "" : "none"; E.flex.style.opacity = how === "gym" ? 1 : 0; svg.setAttribute("aria-label", ALT[how]); }
         go(550);
+      },
+      /* n: goal days so far */
+      grow: function (n) {
+        if (n === had) return;
+        var F, h = "", i, was = G, fresh = had >= 0 && n > had; G = grown(n); had = n; F = G.flower;
+        for (i = 0; i < Math.min(8, F); i++) h += '<g><g' + (fresh && i === (F - 1) % 8 && F > was.flower ? ' class="pop"' : "") + ">" + flower(PETAL[Math.floor((F - 1 - i) / 8) % 4]) + "</g></g>";
+        E.bloom.innerHTML = h; E.pot.innerHTML = pot(G.pot); E.pals.innerHTML = (G.baby > 0 ? baby(73, 0) : "") + (G.baby > 1 ? baby(317, 1) : ""); if (cur) paint(cur);
       },
       /* water lands, the cactus perks up */
       drink: function (n) {
-        if (still.matches || document.hidden || !rain.animate) return;
+        if (still.matches || document.hidden || !E.rain.animate) return;
         for (var i = 0, m = Math.min(7, 2 + Math.ceil(n / 3)); i < m; i++) (function (i) {
           var x = 138 + (i * 67 + 31) % 116, d = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          d.setAttribute("d", "M" + x + " 40c9 13 13 19 13 26a13 13 0 0 1-26 0c0-7 4-13 13-26z"); d.setAttribute("fill", "#3C9DF2"); d.style.opacity = 0; rain.appendChild(d);
+          d.setAttribute("d", "M" + x + " 40c9 13 13 19 13 26a13 13 0 0 1-26 0c0-7 4-13 13-26z"); d.setAttribute("fill", "#3C9DF2"); d.style.opacity = 0; E.rain.appendChild(d);
           d.animate([{ transform: "translateY(-30px)", opacity: 1 }, { transform: "translateY(225px)", opacity: 1, offset: .92 }, { transform: "translateY(240px)", opacity: 0 }], { duration: 480, delay: i * 65, easing: "cubic-bezier(.5,0,.9,.6)" }).onfinish = function () { d.remove(); };
         })(i);
         setTimeout(function () { go(420, 12); }, 330);
       }
     };
   }
-  root.Cactus = { make: make };
+  root.Cactus = { make: make, thing: thing, news: news, plan: plan };
 })(this);

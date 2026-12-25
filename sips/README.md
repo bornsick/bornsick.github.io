@@ -4,7 +4,9 @@ Water tracker that ties sips to things you already do, and alerts you when nothi
 
 - **Sessions** (Gym, Study): start and end by themselves. Hourly alerts pause meanwhile.
 - **One-tap habits** (Woke up, Meal, Bathroom, Left the house): each logs a set number of sips.
-- **Alerts**: "Take 12 sips. 10 of 75 done, 22 missed. Answer each alert and you're caught up by 17:10." Skipped when you're on pace.
+- **Alerts**: "Take 12 sips. Then tap here to log them. 10 of 75 done, 22 missed." Tapping logs them. Skipped when you're ahead.
+- **The day starts when you wake up**, once your alarm is connected.
+- **The cactus grows** a little every day you reach your goal, and never shrinks.
 
 ## How alerts work
 
@@ -14,7 +16,8 @@ Both sides run the same `worker/src/core.js`.
 
 - iPhone needs iOS 16.4 or later and Sips opened from its Home Screen icon.
 - The first phone to connect owns the server. Its secret stays on the phone and in backups. To move phones, restore the backup.
-- Tapping an alert opens Sips, where one button logs what it asked for.
+- Tapping an alert logs what it asked for and opens Sips, with an Undo. iPhone web apps can't have buttons on alerts, so the tap is the button.
+  The service worker leaves the tap in a small cache (`sips-inbox`) and the app logs it once. Sips you already logged by hand since that alert are subtracted.
 - Only one Sips alert sits on the lock screen. A new one replaces it, and opening Sips clears it.
 - Each alert reports back when it lands. If two in a row don't, Sips says so and offers Reconnect.
 - If the push service is down, the same alert is retried every minute for 20 minutes, then dropped.
@@ -22,11 +25,16 @@ Both sides run the same `worker/src/core.js`.
 - Back in Hevy with no sip for 20 minutes? It says "Sip before the next set".
 - Why not ntfy.sh: it blocks requests from github.io pages, and its free quota is shared by everyone on the same IP address.
 
-Deploy: the button in Sips, or `cd sips/worker && npm install && npx wrangler deploy`.
+Deploy: in Cloudflare create an application from this GitHub repository with root directory `sips/worker`. Every push to `main` then updates it.
+By hand: `cd sips/worker && npm install && npx wrangler deploy`.
 
 ## Knowing what you're doing
 
 Nothing is scheduled and there is nothing to start by hand. Hourly alerts pause while a session runs.
+
+- **The day starts when the alarm is stopped** (`/s/KEY/wake`, from an iPhone automation). The goal is spread over what's left of the day, so sleeping in never means waking up behind.
+  With several alarms, the last one before you're up counts. No alarm? Opening Sips after the usual time starts it, or 2 hours after that time.
+- **It ends at bedtime**, or when Sleep Focus turns on if that automation exists (`/s/KEY/sleep`).
 
 - **Gym starts when Hevy opens.** Hevy's API only lists finished workouts, so an iPhone automation opens a link when the Hevy app opens.
   Opened once and nothing since? That was probably just a look, so it ends by itself after 30 minutes.
@@ -45,6 +53,9 @@ does it; the bar shows sips done (green) and missed (striped). Type is M PLUS Ro
 `POSE`, one in `FACE`, one in `ALT` and a wall colour in `index.html`.
 
 Designed with [Impeccable](https://github.com/pbakaus/impeccable) and [Taste Skill](https://github.com/Leonxlnx/taste-skill).
+
+Growth: `GIFT` in `cactus.js` says which goal day brings an arm, a pot or a baby cactus. Every other goal day brings a flower. The days live in `S.won` on the
+phone and in backups.
 
 ## Pacing
 
