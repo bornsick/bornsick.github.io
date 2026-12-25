@@ -11,15 +11,14 @@
    Bump CACHE on a deploy that removes or renames files, so the old entries are
    dropped on activate. Plain content edits do not need a bump. */
 
-var CACHE = "sips-v5";
+var CACHE = "sips-v6";
 var NET_TIMEOUT_MS = 2500;
 
 var CORE = [
   "./",
   "./index.html",
   "./worker/src/core.js",
-  "./rope.js",
-  "./water.webp",
+  "./cactus.js",
   "./manifest.webmanifest",
   "./icon-180.png",
   "./icon-192.png",

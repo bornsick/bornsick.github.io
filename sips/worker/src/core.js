@@ -73,6 +73,7 @@
     var r = askAt(cfg, list, i, done);
     r.goal = list[list.length - 1].due; r.next = list[i + 1] || null; r.started = i >= 0;
     r.last = i === list.length - 1;
+    var f = ahead(cfg, list, Math.max(i, 0), done); r.at = i < 0 ? 0 : list[i].t; r.back = f.t; r.end = f.end; /* the way back, same as the alerts say */
     return r;
   }
 

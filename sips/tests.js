@@ -87,4 +87,10 @@ ok("many Hevy opens arriving as one signal keep the real start", function () { v
 ok("study goes quiet for an hour after the last question", function () { var S = S0(); C.applySignal(S, { verb: "start", tie: "study", t: t0 }); C.applySignal(S, { verb: "touch", tie: "study", n: 10, t: t0 + 50 * m });
   assert(!C.expire(S, t0 + 109 * m)); assert(C.expire(S, t0 + 110 * m)); });
 ok("unknown habits are ignored", function () { assert(!C.applySignal(S0(), { verb: "start", tie: "nope", t: t0 })); });
+ok("the home screen and the lock screen give the same way back", function () { var cfg = { goal: 3.7, sip: 40, wake: "07:30", sleep: "23:30", every: 60, ties: [] }, k = "2026-06-10", seen = {};
+  C.slots(cfg, k).forEach(function (s) { for (var d = 0; d < 93; d += 7) { var a = C.upcoming(cfg, k, d, s.t - m, 0, 0)[0], r = C.status(cfg, k, d, s.t + m);
+    if (!a || a.t !== s.t || !r.missed) continue; assert.equal(r.at, s.t);
+    var by = /caught up by (\d\d:\d\d)/.exec(a.body), end = /still reach (\d+)/.exec(a.body), now = /catches you up/.test(a.body);
+    if (by) assert.equal(C.hm(r.back), by[1]); if (end) { assert(!r.back); assert.equal(r.end, +end[1]); } if (now) assert.equal(r.back, r.at); seen[by ? "by" : end ? "end" : now ? "now" : "none"] = 1; } });
+  assert(seen.by && seen.end && seen.now); });
 console.log("ALL PASS " + n);

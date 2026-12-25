@@ -37,9 +37,12 @@ Nothing is scheduled and there is nothing to start by hand. Hourly alerts pause 
 
 ## Look
 
-A pool from above. Each float on the lane rope is a sip, and the rope is an S. Floats surface as you drink: white for plain water, coral for gym,
-yellow for study. Short dark floats were missed, white hollow ones are due now. The deck turns the colour of the running session. The headline says
-the one thing to do and the big button does it. Type is Archivo. `rope.js` draws the rope for the app and the icon.
+A cactus on a windowsill. It droops and yellows as you fall behind, flexes at the gym, reads while you study, blooms when the day is done and sleeps
+after bedtime. When you drink, water lands and it perks up. The wall changes colour with it. The headline says the one thing to do and the big button
+does it; the bar shows sips done (green) and missed (striped). Type is M PLUS Rounded 1c.
+
+`cactus.js` draws it for the app and the icon. Every pose is the same list of numbers, so any pose can move to any other. A new one needs an entry in
+`POSE`, one in `FACE`, one in `ALT` and a wall colour in `index.html`.
 
 Designed with [Impeccable](https://github.com/pbakaus/impeccable) and [Taste Skill](https://github.com/Leonxlnx/taste-skill).
 
