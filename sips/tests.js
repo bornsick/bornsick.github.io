@@ -29,8 +29,24 @@ ok("alerts: drinking ahead removes the next alert", function () {
   var now = T("14:00"); assert(C.upcoming(cfg, K, 60, now, 0)[0].t > C.upcoming(cfg, K, 10, now, 0)[0].t); });
 ok("alerts: silent while a session runs", function () {
   assert(C.upcoming(cfg, K, 5, T("14:00"), T("15:30"))[0].t >= T("15:30")); });
-ok("alerts: wording carries done and missed", function () {
-  var a = C.upcoming(cfg, K, 10, T("14:00"), 0)[0]; assert(/10 of 75 done, \d+ missed/.test(a.body)); assert(/catch up/.test(a.body)); });
+ok("alerts: say what to do, done, missed, and the way back", function () {
+  var a = C.upcoming(cfg, K, 10, T("14:00"), 0, T("13:30"))[0]; assert.equal(a.title, "Take 12 sips");
+  assert(/^10 of 75 done, 22 missed\. Answer each alert and you're caught up by 17:10\.$/.test(a.body), a.body); });
+ok("alerts: 'caught up by' comes true, for every goal and pace", function () {
+  [2, 3, 4].forEach(function (goal) { [30, 60, 90].forEach(function (every) { [0, 5, 12, 20].forEach(function (d0) {
+    var c = Object.assign({}, cfg, { goal: goal, every: every }), a = C.upcoming(c, K, d0, T("13:00"), 0, T("12:59"))[0], m = / by (\d\d:\d\d)/.exec(a.body), d = d0, now = T("13:00");
+    if (!m) return;
+    while (now < T(m[1])) { a = C.upcoming(c, K, d, now, 0, now)[0]; now = a.t; d += a.ask; }
+    var s = C.status(c, K, d, now); assert.equal(s.missed + s.ask, 0); }); }); }); });
+ok("alerts: ignored twice asks if you forgot to log, not every time", function () {
+  var b = C.upcoming(cfg, K, 0, T("08:00"), 0, 0).filter(function (a) { return C.key(a.t) === K; }).map(function (a) { return /Already drank/.test(a.body); });
+  assert.deepEqual(b.slice(0, 6), [false, false, true, false, false, true]); });
+ok("alerts: too late to finish says what's still possible", function () {
+  assert(/You can still reach \d+ today/.test(C.upcoming(cfg, K, 0, T("18:00"), 0, T("17:30"))[0].body)); });
+ok("alerts: a leftover sip waits for the next alert, the last one never does", function () {
+  var now = T("14:00"), due = C.status(cfg, K, 0, T("14:10")).due;
+  assert(C.upcoming(cfg, K, due - 1, now, 0, now)[0].t > T("14:30")); assert.equal(C.upcoming(cfg, K, 74, T("21:00"), 0, now)[0].title, "Take 1 sip");
+  assert.equal(C.upcoming(Object.assign({}, cfg, { goal: 1, sip: 70 }), K, 0, T("08:00"), 0, 0)[0].title, "Take 1 sip"); });
 ok("ties: 2 questions per sip", function () { assert.equal(C.tieSips({ per: 2, sips: 1 }, 9), 4); });
 ok("setup day starts now, nothing missed, smaller goal", function () {
   var c = Object.assign({}, cfg, { from: T("15:30") }), s = C.status(c, K, 0, T("15:30"));
@@ -40,6 +56,10 @@ ok("server clock: same answers with the phone's offset", function () {
   var ph = C.at(K, 990), o = -new Date(ph).getTimezoneOffset(); C.zone(o);
   assert.equal(C.at(K, 990), ph); C.zone(-180);
   assert.equal(C.at(K, 480), Date.UTC(2026, 2, 10, 11)); assert.equal(C.key(Date.UTC(2026, 2, 11, 5)), K); assert.equal(C.hm(Date.UTC(2026, 2, 10, 11)), "08:00"); C.zone(null); });
+ok("server clock: 08:10 stays 08:10 when the clocks change", function () {
+  var ny = function (ms) { return ms < Date.UTC(2026, 2, 8, 7) ? -300 : -240; }; C.zone(ny);
+  [["2026-03-07", 13], ["2026-03-08", 12], ["2026-03-09", 12]].forEach(function (x) { var t = C.slots(cfg, x[0])[0].t; assert.equal(new Date(t).toISOString().slice(11, 16), x[1] + ":10"); assert.equal(C.hm(t), "08:10"); });
+  C.zone(null); });
 var m = 60000, S0 = function () { return { cfg: Object.assign({}, cfg, { ties: ties }), run: null, ended: {} }; }, t0 = T("14:00");
 ok("gym: start, reopen Hevy, finish with a set count", function () {
   var S = S0(); assert(C.applySignal(S, { verb: "start", tie: "gym", t: t0 })); S.run.count = 4;

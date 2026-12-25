@@ -2,9 +2,9 @@
 
 Water tracker that ties sips to things you already do, and alerts you when nothing is tied.
 
-- **Sessions** (Gym, Study): tap per set or question, or type the total when you finish. Alerts pause meanwhile, then resume if you stop tapping (90 min gym, 60 min study).
+- **Sessions** (Gym, Study): start and end by themselves. Hourly alerts pause meanwhile.
 - **One-tap habits** (Woke up, Meal, Bathroom, Left the house): each logs a set number of sips.
-- **Alerts**: "Take 9 sips. 24 of 93 done, 4 missed." Skipped when you're on pace.
+- **Alerts**: "Take 12 sips. 10 of 75 done, 22 missed. Answer each alert and you're caught up by 17:10." Skipped when you're on pace.
 
 ## How alerts work
 
@@ -15,6 +15,11 @@ Both sides run the same `worker/src/core.js`.
 - iPhone needs iOS 16.4 or later and Sips opened from its Home Screen icon.
 - The first phone to connect owns the server. Its secret stays on the phone and in backups. To move phones, restore the backup.
 - Tapping an alert opens Sips, where one button logs what it asked for.
+- Only one Sips alert sits on the lock screen. A new one replaces it, and opening Sips clears it.
+- Each alert reports back when it lands. If two in a row don't, Sips says so and offers Reconnect.
+- If the push service is down, the same alert is retried every minute for 20 minutes, then dropped.
+- After two ignored alerts it asks "Already drank?" instead of repeating itself. A sip or two left over waits for the next alert.
+- Back in Hevy with no sip for 20 minutes? It says "Sip before the next set".
 - Why not ntfy.sh: it blocks requests from github.io pages, and its free quota is shared by everyone on the same IP address.
 
 Deploy: the button in Sips, or `cd sips/worker && npm install && npx wrangler deploy`.
@@ -43,4 +48,4 @@ Designed with [Impeccable](https://github.com/pbakaus/impeccable) and [Taste Ski
 `worker/src/core.js` holds all of it. The goal is split evenly over slots from 10 min after waking to 1 h before bed. Missed sips carry
 forward, but one alert never asks for more than double its share or 700 ml an hour.
 
-Tests: `node sips/tests.js`
+Tests: `node sips/tests.js` for the rules, and `node sips/day.js -v` to live whole days against the real server code with a fake clock and read every alert.

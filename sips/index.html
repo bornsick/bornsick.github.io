@@ -136,9 +136,9 @@ ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{d
   <ol>
     <li><h3>Make your alert server</h3><p>iPhones need a small server to send alerts on time. This puts a private one on Cloudflare's free plan. Sign up, then tap through.</p><button id="dep">Deploy to Cloudflare</button></li>
     <li><h3>Paste its address</h3><input id="surl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="sips-alerts.you.workers.dev" aria-label="Server address"></li>
-    <li><h3>Allow notifications</h3><button class="pri" id="onoff"></button><button id="test">Send a test</button></li>
+    <li><h3>Allow notifications</h3><button class="pri" id="onoff"></button><button id="test">Send a test</button><p>Use a Focus while you train or study? Allow Sips in it, or iPhone hides these.</p></li>
   </ol>
-  <p>The server knows your goal, your habits, today's sip count and any running session. It has no name or email.</p>
+  <p>The server knows your goal, your habits, today's sips, your time zone and any running session. It has no name or email.</p>
 </div></dialog>
 
 <dialog id="d-link"><div class="sh">
@@ -247,7 +247,7 @@ function rule(t){return esc(C.rule(t))}
 var ios=/iPhone|iPad/.test(navigator.userAgent),alone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
 function note(){var row=function(t,b,o){return"<div>"+esc(t)+"</div>"+(b?'<button data-open="'+o+'">'+b+"</button>":"")};
  if(ios&&!alone)return row("Tap Share, then Add to Home Screen. The icon keeps its own data.");
- if(S.srv.err)return row(S.srv.err,"Alerts","push");
+ if(S.srv.err)return row(S.srv.err,"Fix","push");
  if(!S.srv.on)return row("Alerts are off","Set up","push");
  var m=["gym","study"].filter(function(i){return tie(i)&&!S.auto[i]});
  return m.length&&!S.hush?'<div>'+(m.length>1?"Gym and study aren't":tie(m[0]).name+" isn't")+' connected</div><button data-open="link">Connect</button>':""}
@@ -256,16 +256,16 @@ function note(){var row=function(t,b,o){return"<div>"+esc(t)+"</div>"+(b?'<butto
 var qt,busy=false,again=false;
 function linked(){return!!S.srv.url}
 function queue(ms){clearTimeout(qt);if(linked()&&!$("d-set").open)qt=setTimeout(sync,ms)}
-function call(extra){var V=S.srv,k=today(),c=Object.assign({},S.cfg);
+function call(extra){var V=S.srv,k=today(),c=Object.assign({},S.cfg),on=V.on;
  return fetch(V.url+"/api",{method:"POST",keepalive:true,headers:{authorization:"Bearer "+V.token,"content-type":"application/json"},
-  body:JSON.stringify(Object.assign({sig:V.sig,ack:V.ack,state:{cfg:c,offset:-new Date().getTimezoneOffset(),day:k,done:total(k),at:now(),run:S.run,ended:S.ended,on:V.on}},extra))})
+  body:JSON.stringify(Object.assign({sig:V.sig,ack:V.ack,state:{cfg:c,offset:-new Date().getTimezoneOffset(),day:k,done:total(k),at:now(),last:evs(k).reduce(function(a,v){return Math.max(a,v.t)},0),gym:evs(k).filter(function(v){return v.s==="gym"}).map(function(v){return[v.t,v.n]}),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,run:S.run,ended:S.ended,on:V.on}},extra))})
  .then(function(r){return r.json().then(function(j){if(!r.ok)throw j.error||"bad";return j})})
- .then(function(j){V.next=j.next;V.err=j.dead?"Notifications stopped. Turn them on again.":"";if(V.on&&!j.on)V.on=false;
+ .then(function(j){V.next=j.next;V.key=j.key;V.got=j.got;var bad=j.dead?["Alerts stopped working","Turn them on again below."]:!V.on?0:"Notification"in window&&Notification.permission==="denied"?["Alerts are blocked","Open iPhone Settings, Notifications, Sips and allow them."]:j.lost>1?["The last "+j.lost+" alerts didn't arrive","If this phone was online, reconnect below."]:0;V.err=bad?bad[0]:"";V.tip=bad?bad[1]:"";if(on&&V.on&&!j.on)V.on=false; /* only if we already claimed to be on when we asked */
   if(j.hevy!==undefined){S.hevy.on=j.hevy;S.hevy.err=j.hevyErr==="key"?"Hevy didn't accept that key.":j.hevyErr?"Hevy isn't answering. Trying again soon.":""}
   var got=false;j.signals.forEach(function(s){if(s.id>V.ack){V.ack=s.id;if(heard(s))got=true}});
   save();if(got)queue(200);return j})}
 function sync(){if(!linked())return Promise.resolve();if(busy){again=true;return Promise.resolve()}busy=true;clearTimeout(qt);
- return call().catch(function(e){S.srv.err=e==="taken"?"That server belongs to another phone.":"Couldn't reach your alert server. Retrying.";if(e!=="taken")setTimeout(function(){queue(0)},3e4)})
+ return call().catch(function(e){S.srv.err=e==="taken"?"That server belongs to another phone":"Can't reach your alert server";S.srv.tip=e==="taken"?"":"Sips keeps trying.";if(e!=="taken")setTimeout(function(){queue(0)},3e4)})
  .then(function(){busy=false;save();draw();pstat();if(again){again=false;queue(300)}})}
 /* a session started, moved on or ended outside Sips */
 function heard(s){var g=tie(s.tie),ch;if(!g)return false;if(s.verb!=="done")S.auto[s.tie]=s.t;
@@ -273,23 +273,35 @@ function heard(s){var g=tie(s.tie),ch;if(!g)return false;if(s.verb!=="done")S.au
  if(s.verb==="done"&&C.key(s.t)===today()){var hd=had(s.tie,s.start),n=C.tieSips(g,s.n)-hd;if(n>0)S.offers.push({n:n,s:s.tie,t:s.t,text:plural(s.n,g.unit)+" in Hevy"+(hd?", "+C.sips(hd)+" logged.":".")});ch=true}
  return ch}
 function stop(t){var r=S.run;if(r&&(r.count||r.sip||r.opens!==1))S.ended[r.tie]=t||now();S.run=null}
+function when(t){return(C.key(t)===today()?"":new Date(t).toLocaleDateString("en",{weekday:"short"})+" ")+C.hm(t)}
 function pstat(){var V=S.srv,n=V.next;
- $("surl").value=V.url;$("onoff").textContent=V.on?"Turn alerts off":"Turn alerts on";$("test").hidden=!V.on;
- $("pstat").textContent=V.err||(!V.on?"Alerts are off.":n?"On. Next: "+n.title+", "+(C.key(n.t)===today()?"":new Date(n.t).toLocaleDateString("en",{weekday:"short"})+" ")+C.hm(n.t)+".":"On.");
+ $("surl").value=V.url;$("onoff").textContent=V.on?"Turn alerts off":"Turn alerts on";$("test").hidden=!V.on;$("test").textContent=V.err?"Reconnect":"Send a test";
+ $("pstat").textContent=V.err?V.err+". "+(V.tip||""):!V.on?V.key&&!V.ep?"Server found. Now allow notifications.":"Alerts are off.":"On."+(V.got?" Last one arrived "+when(V.got)+".":"")+(n?" Next: "+n.title.toLowerCase()+", "+when(n.t)+".":"");
  $("navp").textContent=V.on?"On":"Off"}
-$("surl").onchange=function(){var x=this.value.trim().replace(/\/+$/,"");if(x&&!/^https?:/.test(x))x="https://"+x;try{x=x?new URL(x).origin:""}catch(e){toast("That isn't a web address.");return}S.srv.url=x;S.srv.err="";save();pstat()};
+/* check the address as soon as it's pasted */
+$("surl").onchange=function(){var V=S.srv,x=this.value.trim().replace(/\/+$/,"");if(x&&!/^https?:/.test(x))x="https://"+x;try{x=x?new URL(x).origin:""}catch(e){toast("That isn't a web address.");return}
+ V.url=x;V.err=V.key=V.tip=V.ep="";save();pstat();if(x)call().catch(function(e){V.err=e==="taken"?"That server belongs to another phone":"No Sips server at that address"}).then(function(){save();draw();pstat()})};
+function subscribe(key){var k=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)});
+ return navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription().then(function(o){return o&&o.unsubscribe()}).then(function(){return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})})})}
 $("onoff").onclick=function(){var V=S.srv;
- if(V.on){V.on=false;call({sub:null}).catch(function(){V.on=true;toast("Couldn't reach the server, so alerts are still on.")}).then(function(){save();draw();pstat()});return}
+ if(!V.on){turnOn();return}
+ V.on=false;call({sub:null}).catch(function(){V.on=true;toast("Couldn't reach the server, so alerts are still on.")}).then(function(){save();draw();pstat()})};
+function turnOn(){var V=S.srv,was=V.on;
  if(!V.url){toast("Paste your server address first.");return}
  if(!("Notification"in window)||!("PushManager"in window)){toast(ios&&!alone?"Open Sips from its Home Screen icon first.":"This browser can't receive alerts.");return}
- /* iPhone only allows the question straight from a tap, so it goes first */
+ /* iPhone only allows this straight from a tap: ask first, and don't wait for the network if we have the key */
  Notification.requestPermission().then(function(p){if(p!=="granted")throw"Notifications are blocked. Allow Sips in Settings, Notifications.";
-  return Promise.all([navigator.serviceWorker.ready,call()])}).then(function(a){
-   var k=Uint8Array.from(atob(a[1].key.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)});
-   return a[0].pushManager.getSubscription().then(function(o){return o&&o.unsubscribe()}).then(function(){return a[0].pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})})})
- .then(function(sub){V.on=true;return call({sub:sub.toJSON(),test:true})}).then(function(j){toast(j.test>=200&&j.test<300?"Alerts on. A test is on its way.":"Alerts on, but the test failed ("+j.test+").")})
- .catch(function(e){V.on=false;toast(e==="taken"?"That server belongs to another phone. Restore its backup to move it here.":typeof e==="string"&&/ /.test(e)?e:"Couldn't connect. Check the server address.")}).then(function(){save();draw();pstat()})};
-$("test").onclick=function(){call({test:true}).then(function(j){toast(j.test>=200&&j.test<300?"Test sent":"The test failed ("+j.test+").")},function(){toast("Couldn't reach your alert server.")})};
+  return V.key||call().then(function(j){return j.key})}).then(subscribe)
+ .then(function(sub){V.on=true;V.ep=sub.endpoint;return call({sub:sub.toJSON(),test:true})}).then(tested)
+ .catch(function(e){V.on=was;toast(e==="taken"?"That server belongs to another phone. Restore its backup to move it here.":typeof e==="string"&&/ /.test(e)?e:"Couldn't connect. Check the server address.")}).then(function(){save();draw();pstat()})}
+/* sent isn't the same as arrived, so wait for the phone to say it showed */
+function tested(j){if(!(j.test>=200&&j.test<300)){toast("The test failed ("+j.test+").");return}
+ var id=j.pid,n=0;toast("Test sent");(function look(){setTimeout(function(){call().then(function(r){pstat();if(r.arr>=id)toast("Test arrived. Alerts work.");else if(++n<5)look();else toast("The test hasn't arrived. Check your connection and try again.")},function(){})},2000)})()}
+$("test").onclick=function(){if(S.srv.err){turnOn();return}call({test:true}).then(tested,function(){toast("Couldn't reach your alert server.")})};
+/* you're in the app, so what's on the lock screen is old news. Also catch it if iPhone changed the subscription. */
+function fresh(){if(!("serviceWorker"in navigator))return;navigator.serviceWorker.ready.then(function(r){
+  if(r.getNotifications)r.getNotifications().then(function(l){l.forEach(function(n){n.close()})}).catch(function(){});
+  if(S.srv.on&&r.pushManager)r.pushManager.getSubscription().then(function(o){if(o&&o.endpoint&&o.endpoint!==S.srv.ep){S.srv.ep=o.endpoint;save();call({sub:o.toJSON()}).catch(function(){S.srv.ep=""})}}).catch(function(){})})}
 $("dep").onclick=function(){open("https://deploy.workers.cloudflare.com/?url=https://github.com/bornsick/bornsick.github.io/tree/main/sips/worker")};
 function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
 /* ---- connections ---- */
@@ -358,10 +370,10 @@ document.addEventListener("click",function(e){
  else if(d.new){S.cfg.ties.push(d.new==="count"?{id:rid(6),type:"count",name:"New session",unit:"round",per:1,sips:1,quiet:60}:{id:rid(6),type:"once",name:"New habit",sips:3});changed();fillSet()}
 });
 $("d-set").addEventListener("close",function(){queue(300)});
-document.addEventListener("visibilitychange",function(){if(document.hidden){if(linked())sync()}else{draw();queue(300)}});
+document.addEventListener("visibilitychange",function(){if(document.hidden){if(!linked())return;if(busy)call().catch(function(){});else sync()}else{draw();queue(300);fresh()}});
 addEventListener("online",function(){queue(300)});addEventListener("resize",draw);document.fonts&&document.fonts.ready.then(draw);night.addEventListener("change",draw);
 setInterval(draw,30000);
-save();draw();queue(300);
+save();draw();queue(300);fresh();
 if(!S.ready){fill($("first"));$("d-first").showModal();rope($("rope0"),40,function(i){return i<26?i>8&&i<15?"study":i>18?"gym":"plain":""},0)}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();

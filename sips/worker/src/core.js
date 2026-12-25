@@ -15,17 +15,19 @@
 
   function mins(hm) { var p = String(hm).split(":"); return (+p[0]) * 60 + (+p[1] || 0); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-  /* The phone uses its own clock. The server runs in UTC, so it sets the phone's offset. */
+  /* The phone uses its own clock. The server runs in UTC, so it sets the phone's offset in minutes,
+     or a function that gives the offset at a moment, so alerts stay right when the clocks change. */
   var off = null;
   function zone(m) { off = m; }
-  function local(ms) { return new Date(ms + (off === null ? -new Date(ms).getTimezoneOffset() : off) * MIN); }
+  function offset(ms) { return typeof off === "function" ? off(ms) : off; }
+  function local(ms) { return new Date(ms + (off === null ? -new Date(ms).getTimezoneOffset() : offset(ms)) * MIN); }
   function day(d) { return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
   function hm(ms) { var d = local(ms); return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
   function key(ms) { return day(new Date(local(ms).getTime() - DAY_ROLL * 60 * MIN)); }
   function addDays(k, n) { var p = k.split("-"); return day(new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n))); }
   function at(k, m) {
-    var p = k.split("-");
-    return off === null ? new Date(+p[0], p[1] - 1, +p[2], 0, m).getTime() : Date.UTC(+p[0], p[1] - 1, +p[2], 0, m) - off * MIN;
+    var p = k.split("-"), u = Date.UTC(+p[0], p[1] - 1, +p[2], 0, m);
+    return off === null ? new Date(+p[0], p[1] - 1, +p[2], 0, m).getTime() : u - offset(u - offset(u) * MIN) * MIN;
   }
 
   function goalSips(cfg) { return Math.max(1, Math.round(cfg.goal * 1000 / cfg.sip)); }
@@ -76,31 +78,45 @@
 
   function sips(n) { return n + (n === 1 ? " sip" : " sips"); }
 
-  function wording(a, done, goal, counted, today) {
-    var title = "Take " + sips(a.ask);
-    var body = done + " of " + goal + " done, " + a.missed + " missed.";
-    var extra = Math.min(a.ask - 1, Math.max(0, a.ask - a.share));
-    if (!done) body = "Nothing logged yet today. " + (a.missed ? a.missed + " missed." : "Good time to start.");
-    if (extra > 0) body += " That's " + (a.ask - extra) + " for now and " + extra + " to catch up.";
-    if (today && done) body += " Counted at " + hm(counted) + ".";
-    return { title: title, body: body };
+  /* If you take what each alert asks from slot i on: when are you caught up, and where does the day end? */
+  function ahead(cfg, list, i, done) {
+    var t = 0;
+    for (; i < list.length; i++) { done += askAt(cfg, list, i, done).ask; if (!t && done >= list[i].due) t = list[i].t; }
+    return { t: t, end: done };
+  }
+
+  /* What the lock screen says: what to do, then where you stand, then the way back.
+     ignored: how many alerts in a row had no sip logged after them */
+  function wording(cfg, a, list, i, done, ignored) {
+    var goal = list[list.length - 1].due, f = ahead(cfg, list, i, done), last = i === list.length - 1;
+    var body = done + " of " + goal + " done, " + (a.missed || "none") + " missed.";
+    if (!i && !done) body = "First of the day. " + goal + " to go.";
+    else if (ignored % 3 === 2) body += " Already drank? Tap to log it.";
+    else if (last) body += done + a.ask >= goal ? " This finishes the day." : " Last one today.";
+    else if (a.missed) body += f.t === list[i].t ? " This catches you up." : f.t ? " Answer each alert and you're caught up by " + hm(f.t) + "." : " You can still reach " + f.end + " today.";
+    return { title: "Take " + sips(a.ask), body: body };
   }
 
   function rule(t) { return sips(t.sips) + " every " + (t.per === 1 ? t.unit : t.per + " " + t.unit + "s"); }
 
   /* The next three days of alerts, soonest first.
-     quietUntil: a session is running, so stay silent until then. */
-  function upcoming(cfg, k, done, now, quietUntil, counted) {
+     quietUntil: a session is running, so stay silent until then.
+     drank: when the last sip was logged */
+  function upcoming(cfg, k, done, now, quietUntil, drank) {
     var out = [], d, n;
     for (d = 0; d < 3; d++) {
-      var kk = addDays(k, d), list = slots(cfg, kk), goal = list[list.length - 1].due;
+      var kk = addDays(k, d), list = slots(cfg, kk);
       n = d ? 0 : done;
+      var ignored = 0;
       list.forEach(function (o, i) {
-        if (o.t <= now || (quietUntil && o.t < quietUntil)) return;
         var a = askAt(cfg, list, i, n);
-        if (!a.ask) return;
-        var w = wording(a, n, goal, counted || now, d === 0);
-        out.push({ t: o.t, ask: a.ask, missed: a.missed, title: w.title, body: w.body });
+        /* a sip or two isn't worth a buzz: let it roll into the next one */
+        if (!a.ask || (a.ask * 3 <= a.share && i < list.length - 1)) return;
+        if (o.t > now && !(quietUntil && o.t < quietUntil)) {
+          var w = wording(cfg, a, list, i, n, ignored);
+          out.push({ t: o.t, ask: a.ask, missed: a.missed, title: w.title, body: w.body });
+        }
+        if (d || o.t > (drank || 0)) ignored++; /* it asked, and no sip was logged after that */
       });
     }
     return out;

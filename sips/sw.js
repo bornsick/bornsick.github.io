@@ -11,7 +11,7 @@
    Bump CACHE on a deploy that removes or renames files, so the old entries are
    dropped on activate. Plain content edits do not need a bump. */
 
-var CACHE = "sips-v4";
+var CACHE = "sips-v5";
 var NET_TIMEOUT_MS = 2500;
 
 var CORE = [
@@ -100,15 +100,20 @@ self.addEventListener("fetch", function (e) {
   if (url.origin === self.location.origin) { e.respondWith(networkFirst(req)); return; }
 });
 
-/* iPhone drops the subscription if a push shows nothing, so always show something. */
+/* One Sips alert on the lock screen at a time: clear the old one, show the new one, tell the server it landed.
+   iPhone drops the subscription if a push shows nothing, so nothing here may stop the new one from showing. */
 self.addEventListener("push", function (e) {
-  var d = {};
+  var d = {}, reg = self.registration;
   try { d = e.data.json(); } catch (err) {}
-  e.waitUntil(Promise.all([
-    self.registration.showNotification(d.title || "Time for water", { body: d.body || "", tag: d.tag || "sips", renotify: true,
-      icon: "icon-192.png", badge: "icon-192.png" }),
-    self.navigator.setAppBadge && d.missed ? self.navigator.setAppBadge(d.missed).catch(function () {}) : null
-  ]));
+  var old = Promise.resolve().then(function () { return reg.getNotifications(); }).then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () {});
+  e.waitUntil(Promise.race([old, new Promise(function (r) { setTimeout(r, 500); })]).then(function () {
+    return reg.showNotification(d.title || "Time for water", { body: d.body || "", tag: d.tag || "sips", renotify: true, icon: "icon-192.png", badge: "icon-192.png" });
+  }).then(function () {
+    return Promise.all([
+      d.seen ? fetch(d.seen, { method: "POST", mode: "no-cors", keepalive: true }).catch(function () {}) : null,
+      "missed" in d && self.navigator.setAppBadge ? self.navigator.setAppBadge(d.missed).catch(function () {}) : null
+    ]);
+  }));
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
