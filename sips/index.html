@@ -4,138 +4,117 @@
 <meta charset="utf-8">
 <title>Sips</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1F3DF5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A1250" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#49C0D6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A4052" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sips">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <style>
-/* Water is ice, gym is tangerine, study is lemon. A sip keeps the flavour it was taken in, everywhere. */
-:root{--pool:#1F3DF5;--hole:#1833D3;--ice:#F4F7FF;--ink:#0A1250;--mut:#4A5387;--tang:#FF8A1F;--lemon:#FFD60A;--pink:#FF9DC6;
- --card:#F4F7FF;--field:#fff;--cta:#1F3DF5;--oncta:#F4F7FF;--line:#C9D2F5;--del:#B3124F;
- --disp:"Bagel Fat One",ui-rounded,system-ui,sans-serif;--body:Gabarito,ui-rounded,system-ui,-apple-system,sans-serif}
-@media(prefers-color-scheme:dark){:root{--pool:#0A1250;--hole:#18227A;--card:#1A2790;--field:#0F1968;--cta:#F4F7FF;--oncta:#0A1250;--line:#3546BE;--mut:#BAC5FF;--del:#FF9DC6}
- .card{color:var(--ice)}}
+/* A pool from above. Water is the ground, the deck holds the controls and turns the colour of what you're doing. */
+:root{--water:#49C0D6;--light:.42;--onwater:#06283A;--deck:#fff;--ink:#06283A;--mut:#45626E;--fill:#E6F0F2;--act:#06283A;--onact:#fff;--line:#C6D8DD;--coral:#F0492B;--sun:#FFC61E;--blue:#1287A8;--del:#B02A12;
+ --font:Archivo,system-ui,-apple-system,sans-serif}
+@media(prefers-color-scheme:dark){:root{--water:#0A4052;--light:.13;--onwater:#E9FAFC;--deck:#0B1F29;--ink:#E9FAFC;--mut:#A3C2CB;--fill:#17323E;--act:#6FD6E8;--onact:#06283A;--line:#2A4855;--blue:#49C0D6;--del:#FF9A84}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;background:var(--pool)}
-body{color:var(--ice);font:500 17px/1.35 var(--body);-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+::selection{background:var(--sun);color:#06283A}
+html,body{height:100%;margin:0;background:var(--water)}
+body{color:var(--ink);font:500 16px/1.4 var(--font);-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums;accent-color:var(--blue);caret-color:var(--blue)}
 button,input,select{font:inherit;color:inherit}
-button{touch-action:manipulation;cursor:pointer;border:0;border-radius:99px;min-height:46px;padding:0 18px;background:var(--field);font-weight:700;transition:transform .12s}
-button:active{transform:scale(.95)}
-:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
-h1,h2,h3{font-family:var(--disp);font-weight:400;margin:0;line-height:1;text-wrap:balance}
-p{margin:0}
-#app{height:100dvh;min-height:540px;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
-.up{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 12px) 20px 16px}
-.top{display:flex;justify-content:space-between;align-items:center;margin-right:-6px}
-.mark{display:block;width:92px;height:auto;overflow:visible}.tit{fill:var(--lemon)}
-[data-f=gym] .tit{fill:var(--tang)}
-.nav button{background:none;min-height:44px;padding:0 10px}
-#say{font-size:clamp(46px,16.2vw,72px);letter-spacing:-.01em}
-.sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;min-height:32px;font-size:19px}
-.pill{background:var(--pink);color:#0A1250;border-radius:99px;padding:3px 12px 4px;font-weight:700}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--hole);border-radius:28px;padding:6px 6px 6px 18px;min-height:56px}
-.nb{display:flex;gap:4px;flex:none}.bar button{background:var(--ice);color:#0A1250;min-height:44px}.bar #notex{background:none;color:inherit;padding:0 12px}
-/* the day: one dot per sip */
-#dots{flex:1;min-height:110px;display:grid;align-content:start;justify-items:center;align-items:center}
-#dots i{display:block;border-radius:50%;background:var(--hole);width:var(--w);height:var(--h)}
-#dots .d{background:var(--ice)}#dots .gym{background:var(--tang)}#dots .study{background:var(--lemon)}
-#dots .o{background:none;border:3px solid var(--ice)}#dots .m{background:none;border:3px solid var(--pink)}
-#dots .new{animation:pop .45s cubic-bezier(.3,1.8,.5,1) backwards;animation-delay:calc(var(--n)*28ms)}
-@keyframes pop{from{transform:scale(0)}}
-/* the drink: this panel changes flavour with what you're doing */
-.low{flex:none;background:var(--card);color:var(--ink);border-radius:36px 36px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 14px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;box-shadow:0 120px 0 120px var(--card);clip-path:inset(0 0 -120px 0 round 36px 36px 0 0);transition:background-color .35s}
-[data-f=gym] .low,[data-f=study] .low{--card:var(--tang);--ink:#0A1250;--field:rgba(255,255,255,.42);--cta:#0A1250;--oncta:#F4F7FF;--mut:#0A1250;color:#0A1250}
-[data-f=study] .low{--card:var(--lemon);--field:rgba(255,255,255,.6)}
-.run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:4px 0 2px 6px}
-.run h2{font-size:27px}.run p{margin-top:5px}.run .tick{grid-column:1/-1;margin:8px 0 0 -6px;min-height:56px}
-.once{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
-.once button{flex:none}.once b{color:var(--mut);margin-left:6px}
-.act{display:grid;grid-template-columns:minmax(0,1.7fr) 1fr 1fr;gap:8px}
-.act button{min-height:80px;padding:0 4px;line-height:1.15;border-radius:40px}.act small{display:block;font-size:14px;font-weight:500;color:var(--mut)}
-.act .sip{background:var(--cta);color:var(--oncta);font:400 36px/1 var(--disp);padding-bottom:9px}
+button{touch-action:manipulation;cursor:pointer;border:0;border-radius:12px;min-height:46px;padding:0 16px;background:var(--fill);font-weight:650;transition:transform .16s cubic-bezier(.16,1,.3,1),background-color .2s}
+button:active{transform:scale(.97)}
+@media(hover:hover){button:hover{filter:brightness(.96)}}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.wide{font-stretch:122%;font-weight:780;letter-spacing:-.015em;line-height:1.05;text-wrap:balance}
+#app{height:100dvh;min-height:520px;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+.water{position:relative;isolation:isolate;background:var(--water);color:var(--onwater)}
+.water::before{content:"";position:absolute;inset:0;z-index:-1;background:url(water.webp) 50% 0/400px;opacity:var(--light)}
+.pool{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 6px)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:0 8px 0 20px}
+.top .wide{font-size:19px}.top button{background:none;min-height:44px;padding:0 12px}
+#say{font-size:40px;padding:8px 20px 12px;min-height:62px}#say.long{font-size:31px}
+.rope{flex:1;min-height:150px;position:relative}.rope canvas{position:absolute;inset:0;width:100%;height:100%}
+.bay{position:absolute;transform:translateY(-50%);font-weight:600;font-size:17px;line-height:1.2}.bay b{display:block;font-size:42px;line-height:1;margin-bottom:2px}
+.deck{flex:none;position:relative;background:var(--deck);color:var(--ink);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;box-shadow:0 -8px 22px rgba(3,42,60,.2);transition:background-color .4s cubic-bezier(.16,1,.3,1)}
+[data-f=gym] .deck,[data-f=study] .deck{--deck:#FF7657;--ink:#06283A;--mut:#06283A;--fill:rgba(255,255,255,.34);--act:#06283A;--onact:#fff}
+[data-f=study] .deck{--deck:#FFCB33;--fill:rgba(255,255,255,.5)}
+.info{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding-left:4px}.info b{font-weight:700}.info span{display:block}.info button{flex:none}
+.logs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.logs button{flex:none}.logs b{font-weight:500;color:var(--mut);margin-left:7px}
+.main{background:var(--act);color:var(--onact);min-height:76px;border-radius:16px;font-size:24px;font-stretch:112%;font-weight:750}
 /* sheets */
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;background:var(--card);color:var(--ink);border-radius:36px 36px 0 0;overflow-y:auto}
-@media(prefers-color-scheme:dark){dialog,.low{color:var(--ice)}}
-dialog::backdrop{background:rgba(10,18,80,.6)}
-.sh{padding:22px 20px calc(env(safe-area-inset-bottom) + 28px);display:grid;gap:14px}
-.sh h2{font-size:36px}.sh h3{font-size:25px;margin-top:14px}.sh p{color:var(--mut)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;background:var(--deck);color:var(--ink);border-radius:18px 18px 0 0;overflow-y:auto}
+dialog::backdrop{background:rgba(3,28,40,.55)}
+.sh{padding:20px 20px calc(env(safe-area-inset-bottom) + 28px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.sh h2{font-size:29px}.sh h3{font-size:20px;margin-top:22px}.sh p{color:var(--mut)}.sh p b{color:var(--ink);font-weight:700}
 .hd{display:flex;justify-content:space-between;align-items:center}
-.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
 label{display:grid;gap:5px;font-size:15px;color:var(--mut)}
-input,select{font-size:17px;color:inherit;background:var(--field);border:2px solid var(--line);border-radius:18px;min-height:50px;padding:0 14px;width:100%;min-width:0;-webkit-appearance:none;appearance:none}
-label input,label select{color:var(--ink)}
-.pri,.sh .pri{background:var(--cta);color:var(--oncta);min-height:58px;font-size:18px}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
-.box{border:2px solid var(--line);border-radius:28px;padding:18px;display:grid;gap:12px}
-.box h3{margin:0;display:flex;align-items:center;gap:10px}.box h3::before{content:"";width:20px;height:19px;border-radius:50%;background:var(--c,var(--cta));flex:none}
-.box button:not(.pri){border:2px solid var(--line)}
-.box p b{color:var(--ink)}
-.te{border-bottom:2px solid var(--line);padding-bottom:14px;display:grid;gap:8px}
-.ln{display:grid;grid-template-columns:auto 56px minmax(0,1fr) auto 56px auto;gap:7px;align-items:center;font-size:15px}.ln.o{grid-template-columns:auto 70px auto 1fr}
+input,select{font-size:17px;color:var(--ink);background:var(--fill);border:1px solid transparent;border-radius:12px;min-height:50px;padding:0 14px;width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+input::placeholder{color:var(--mut);opacity:1}input:user-invalid{border-color:var(--del)}
+.pri{background:var(--act);color:var(--onact);min-height:54px;font-size:17px}
+.row{display:flex;gap:8px;align-items:end}.row>*{flex:1}.row .pri{min-height:50px}
+.nav{display:grid;gap:8px}.nav button{display:flex;justify-content:space-between;align-items:center;min-height:56px;text-align:left}.nav span{font-weight:500;color:var(--mut)}
+ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}li{display:grid;gap:12px;counter-increment:s}li h3::before{content:counter(s) ". "}
+.te{display:grid;gap:8px;padding-bottom:16px}.te .row{align-items:center}
+.ln{display:grid;grid-template-columns:auto 54px minmax(0,1fr) auto 54px auto;gap:7px;align-items:center;font-size:15px}.ln.o{grid-template-columns:auto 70px auto 1fr}
 .ln input{padding:0 6px;text-align:center}
 .te .x{background:none;color:var(--del);flex:none;padding:0 8px}
-.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center;font-size:14px;color:var(--mut)}
-.wk .c{height:150px;background:var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column-reverse}
-.wk .c i,.src i{display:block;background:var(--cta)}.wk .c .gym,.src .gym{background:var(--tang)}.wk .c .study,.src .study{background:var(--lemon)}
-.wk b{display:block;color:var(--ink);font:400 20px/1.3 var(--disp)}
-.src{display:grid;grid-template-columns:96px minmax(0,1fr) 38px;gap:10px;align-items:center}.src div{height:16px}.src i{height:100%;border-radius:9px;min-width:16px}.src span:last-child{text-align:right;font-weight:700}
-.step{display:grid;grid-template-columns:72px 1fr 72px;gap:8px}.step input{text-align:center;font:400 40px/1 var(--disp);min-height:72px;border-radius:36px}.step button{font-size:28px;min-height:72px;border:2px solid var(--line)}
-@media(prefers-color-scheme:dark){label input,label select,.box p b,.wk b{color:var(--ice)}}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center;font-size:14px;color:var(--mut)}
+.wk .c{height:150px;background:var(--fill);border-radius:8px;overflow:hidden;display:flex;flex-direction:column-reverse}
+.wk .c i,.src i{display:block;background:var(--blue)}.wk .c .gym,.src .gym{background:var(--coral)}.wk .c .study,.src .study{background:var(--sun)}
+.wk b{display:block;color:var(--ink);font-size:18px;font-weight:700;margin-top:6px}
+.src{display:grid;grid-template-columns:96px minmax(0,1fr) 38px;gap:10px;align-items:center}.src div{height:14px}.src i{height:100%;border-radius:4px;min-width:4px}.src span:last-child{text-align:right;font-weight:700}
+.step{display:grid;grid-template-columns:72px 1fr 72px;gap:8px}.step input{text-align:center;font-size:32px;font-weight:700;min-height:68px}.step button{font-size:26px;min-height:68px}
 /* first run */
-#d-first{height:100dvh;max-height:none;border-radius:0;background:var(--pool);color:var(--ice)}
-#d-first .sh{min-height:100%;align-content:end;padding-top:calc(env(safe-area-inset-top) + 28px);--mut:#F4F7FF;--field:var(--hole);--line:transparent;--ink:#F4F7FF}
-#d-first .mark{width:100%;max-width:340px;margin:0 0 auto}#d-first h2{font-size:44px}#d-first p{font-size:19px;margin-bottom:6px}
-#d-first .pri{background:var(--lemon);color:#0A1250;min-height:66px;font:400 24px/1 var(--disp);margin-top:6px}
-#d-first input{color-scheme:dark}
-#toast{position:fixed;inset:auto;border:0;margin:0;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140px);background:#0A1250;color:#F4F7FF;border-radius:30px;padding:6px 6px 6px 20px;display:flex;gap:10px;align-items:center;transition:transform .25s cubic-bezier(.3,1.4,.5,1);width:max-content;max-width:calc(100vw - 24px)}
+#d-first{height:100dvh;max-height:none;border-radius:0;background:var(--deck)}
+#d-first form{min-height:100%;display:flex;flex-direction:column}
+#d-first .water{flex:1;min-height:170px;padding-top:calc(env(safe-area-inset-top) + 16px);display:flex}#d-first .rope{min-height:150px}
+#d-first .deck{padding:22px 20px calc(env(safe-area-inset-bottom) + 20px);gap:14px}#d-first h2{font-size:32px}#d-first h2:focus{outline:0}#d-first p{color:var(--mut)}
+#toast{position:fixed;inset:auto;border:0;margin:0;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-140px);background:#06283A;color:#fff;border-radius:14px;padding:1px 6px 1px 18px;display:flex;gap:8px;align-items:center;transition:transform .3s cubic-bezier(.16,1,.3,1);width:max-content;max-width:calc(100vw - 24px)}
 #toast:not(:popover-open){display:none}
-@media(prefers-color-scheme:dark){#toast{background:#F4F7FF;color:#0A1250}}
-#toast.on{transform:translate(-50%,0)}#toast span{padding:10px 14px 10px 0}#toast button{background:var(--lemon);color:#0A1250;min-height:44px}
-@media(max-height:700px){.up{gap:9px;padding-bottom:10px}#say{font-size:clamp(40px,13vw,50px)}.sub{margin-top:9px;font-size:17px}.act button{min-height:62px}.low{padding-top:14px;gap:9px}#d-first h2{font-size:34px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-color-scheme:dark){#toast{background:#E9FAFC;color:#06283A}}
+#toast.on{transform:translate(-50%,0)}#toast span{padding:10px 12px 10px 0}#toast button{background:none;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+@media(max-height:700px){#say{font-size:32px;min-height:48px;padding:2px 20px 8px}#say.long{font-size:26px}.bay{font-size:15px}.bay b{font-size:32px}.main{min-height:62px}.deck{gap:10px;padding-top:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="up">
-    <div class="top"><svg class="mark" viewBox="23 -735 1848 941" role="img" aria-label="Sips"><path fill="currentColor" d="M279 13Q210 13 152 0Q93 -14 58 -44Q23 -73 23 -122Q23 -165 49 -193Q75 -221 118 -221Q145 -221 172 -212Q200 -204 231 -196Q262 -188 298 -188Q330 -188 341 -192Q352 -195 352 -205Q352 -217 338 -221Q325 -225 293 -231L221 -245Q176 -254 134 -268Q91 -283 64 -312Q36 -341 36 -391Q36 -459 96 -497Q157 -535 272 -535Q338 -535 390 -522Q443 -509 474 -484Q505 -458 505 -420Q506 -379 483 -354Q460 -329 425 -329Q400 -329 374 -336Q349 -342 320 -350Q290 -357 252 -358Q225 -360 208 -355Q191 -350 191 -339Q191 -327 211 -322Q231 -318 271 -311L342 -298Q407 -287 446 -270Q484 -254 501 -225Q518 -196 518 -145Q518 -92 488 -56Q457 -21 403 -4Q349 13 279 13ZM657 0Q610 0 587 -26Q564 -52 564 -91V-433Q564 -476 587 -501Q610 -526 657 -526Q704 -526 728 -501Q751 -476 751 -435V-91Q751 -52 726 -26Q702 0 657 0ZM1154 0Q1099 0 1062 -34Q1026 -68 1016 -122H998V108Q998 149 975 178Q952 206 905 206Q860 206 836 178Q811 149 811 106V-268Q811 -318 808 -352Q804 -387 801 -415Q797 -457 818 -486Q839 -516 886 -522Q947 -530 972 -500Q998 -471 998 -409V-361L1002 -360Q1007 -399 1026 -436Q1044 -474 1078 -498Q1112 -523 1164 -523Q1251 -523 1294 -454Q1336 -384 1336 -268Q1336 0 1154 0ZM994 -270Q994 -254 998 -245Q1004 -226 1024 -218Q1043 -209 1082 -209Q1132 -209 1150 -224Q1169 -239 1169 -270Q1169 -302 1151 -316Q1133 -331 1083 -331Q1043 -331 1024 -322Q1004 -314 998 -295Q994 -286 994 -270ZM1632 13Q1563 13 1504 0Q1446 -14 1411 -44Q1376 -73 1376 -122Q1376 -165 1402 -193Q1428 -221 1471 -221Q1498 -221 1526 -212Q1553 -204 1584 -196Q1615 -188 1651 -188Q1683 -188 1694 -192Q1705 -195 1705 -205Q1705 -217 1692 -221Q1678 -225 1646 -231L1574 -245Q1529 -254 1486 -268Q1444 -283 1416 -312Q1389 -341 1389 -391Q1389 -459 1450 -497Q1510 -535 1625 -535Q1691 -535 1744 -522Q1796 -509 1827 -484Q1858 -458 1858 -420Q1859 -379 1836 -354Q1813 -329 1778 -329Q1753 -329 1728 -336Q1702 -342 1672 -350Q1643 -357 1605 -358Q1578 -360 1561 -355Q1544 -350 1544 -339Q1544 -327 1564 -322Q1584 -318 1624 -311L1695 -298Q1760 -287 1798 -270Q1837 -254 1854 -225Q1871 -196 1871 -145Q1871 -92 1840 -56Q1810 -21 1756 -4Q1702 13 1632 13Z"/><path class="tit" d="M557 -639Q557 -682 584 -708Q610 -735 657 -735Q707 -735 732 -709Q756 -683 756 -640Q756 -598 732 -572Q707 -547 657 -547Q608 -547 582 -572Q557 -598 557 -639Z"/></svg><div class="nav"><button data-open="week">Week</button><button data-open="set">Settings</button></div></div>
-    <div role="status"><h1 id="say"></h1><div class="sub"><span id="sub"></span><span class="pill" id="miss"></span></div></div>
-    <div class="bar" id="note" hidden><span id="notet"></span><span class="nb"><button id="notex" hidden>No</button><button id="noteb"></button></span></div>
-    <div id="dots" role="img"></div>
+  <div class="pool water">
+    <div class="top"><span class="wide">Sips</span><div><button data-open="week">Week</button><button data-open="set">Settings</button></div></div>
+    <h1 id="say" role="status"></h1>
+    <div class="rope" id="rope"><canvas role="img"></canvas><div class="bay" id="b1"><b class="wide"></b><span></span></div><div class="bay" id="b2"><b class="wide"></b><span></span></div></div>
   </div>
-  <div class="low card">
-    <div id="tiebox"></div>
-    <div class="act">
-      <button class="sip" data-add="1">Sip</button>
-      <button id="glass">Glass<small></small></button>
-      <button id="bottle">Bottle<small></small></button>
-    </div>
+  <div class="deck">
+    <div class="info" id="info" hidden></div>
+    <div class="logs" id="logs"></div>
+    <button class="main" id="main"></button>
   </div>
 </div>
 
-<dialog id="d-first"><form class="sh" method="dialog" id="first">
-  <svg class="mark" viewBox="23 -735 1848 941" role="img" aria-label="Sips"><path fill="currentColor" d="M279 13Q210 13 152 0Q93 -14 58 -44Q23 -73 23 -122Q23 -165 49 -193Q75 -221 118 -221Q145 -221 172 -212Q200 -204 231 -196Q262 -188 298 -188Q330 -188 341 -192Q352 -195 352 -205Q352 -217 338 -221Q325 -225 293 -231L221 -245Q176 -254 134 -268Q91 -283 64 -312Q36 -341 36 -391Q36 -459 96 -497Q157 -535 272 -535Q338 -535 390 -522Q443 -509 474 -484Q505 -458 505 -420Q506 -379 483 -354Q460 -329 425 -329Q400 -329 374 -336Q349 -342 320 -350Q290 -357 252 -358Q225 -360 208 -355Q191 -350 191 -339Q191 -327 211 -322Q231 -318 271 -311L342 -298Q407 -287 446 -270Q484 -254 501 -225Q518 -196 518 -145Q518 -92 488 -56Q457 -21 403 -4Q349 13 279 13ZM657 0Q610 0 587 -26Q564 -52 564 -91V-433Q564 -476 587 -501Q610 -526 657 -526Q704 -526 728 -501Q751 -476 751 -435V-91Q751 -52 726 -26Q702 0 657 0ZM1154 0Q1099 0 1062 -34Q1026 -68 1016 -122H998V108Q998 149 975 178Q952 206 905 206Q860 206 836 178Q811 149 811 106V-268Q811 -318 808 -352Q804 -387 801 -415Q797 -457 818 -486Q839 -516 886 -522Q947 -530 972 -500Q998 -471 998 -409V-361L1002 -360Q1007 -399 1026 -436Q1044 -474 1078 -498Q1112 -523 1164 -523Q1251 -523 1294 -454Q1336 -384 1336 -268Q1336 0 1154 0ZM994 -270Q994 -254 998 -245Q1004 -226 1024 -218Q1043 -209 1082 -209Q1132 -209 1150 -224Q1169 -239 1169 -270Q1169 -302 1151 -316Q1133 -331 1083 -331Q1043 -331 1024 -322Q1004 -314 998 -295Q994 -286 994 -270ZM1632 13Q1563 13 1504 0Q1446 -14 1411 -44Q1376 -73 1376 -122Q1376 -165 1402 -193Q1428 -221 1471 -221Q1498 -221 1526 -212Q1553 -204 1584 -196Q1615 -188 1651 -188Q1683 -188 1694 -192Q1705 -195 1705 -205Q1705 -217 1692 -221Q1678 -225 1646 -231L1574 -245Q1529 -254 1486 -268Q1444 -283 1416 -312Q1389 -341 1389 -391Q1389 -459 1450 -497Q1510 -535 1625 -535Q1691 -535 1744 -522Q1796 -509 1827 -484Q1858 -458 1858 -420Q1859 -379 1836 -354Q1813 -329 1778 -329Q1753 -329 1728 -336Q1702 -342 1672 -350Q1643 -357 1605 -358Q1578 -360 1561 -355Q1544 -350 1544 -339Q1544 -327 1564 -322Q1584 -318 1624 -311L1695 -298Q1760 -287 1798 -270Q1837 -254 1854 -225Q1871 -196 1871 -145Q1871 -92 1840 -56Q1810 -21 1756 -4Q1702 13 1632 13Z"/><path class="tit" d="M557 -639Q557 -682 584 -708Q610 -735 657 -735Q707 -735 732 -709Q756 -683 756 -640Q756 -598 732 -572Q707 -547 657 -547Q608 -547 582 -572Q557 -598 557 -639Z"/></svg>
-  <h2>Set your day</h2><p>Every dot is a sip. Your goal gets split across the hours you're awake.</p>
-  <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
-  <div class="f"><label>Wake up<input name="wake" type="time" required></label><label>Go to sleep<input name="sleep" type="time" required></label></div>
-  <button class="pri">Start sipping</button>
+<dialog id="d-first"><form method="dialog" id="first">
+  <div class="water"><div class="rope" id="rope0"><canvas aria-hidden="true"></canvas></div></div>
+  <div class="deck">
+    <h2 tabindex="-1" autofocus>Set your day</h2><p>Each float is a sip. It surfaces when you drink.</p>
+    <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
+    <div class="f"><label>Wake up<input name="wake" type="time" required></label><label>Go to sleep<input name="sleep" type="time" required></label></div>
+    <button class="main">Start</button>
+  </div>
 </form></dialog>
 
 <dialog id="d-set"><div class="sh">
   <div class="hd"><h2>Settings</h2><button data-close>Done</button></div>
-  <button class="pri" data-open="push" id="pushbtn"></button>
-  <button class="pri" data-open="link">Gym and study</button>
+  <div class="nav"><button data-open="push">Alerts<span id="navp"></span></button><button data-open="link">Gym and study<span id="navl"></span></button></div>
+  <h3>Your day</h3>
   <form class="f" id="cfg">
     <label>Water a day (litres)<input name="goal" type="number" step="0.1" min="0.5" max="6" inputmode="decimal" required></label>
     <label>Alert every<select name="every"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1 h 30</option><option value="120">2 hours</option></select></label>
@@ -143,9 +122,9 @@ label input,label select{color:var(--ink)}
     <label>Glass (ml)<input name="glass" type="number" min="50" max="1000" inputmode="numeric" required></label><label>Bottle (ml)<input name="bottle" type="number" min="100" max="3000" inputmode="numeric" required></label>
   </form>
   <h3>Your sip</h3><p id="sipt"></p>
-  <form class="row" id="cal"><label>Sips to empty your bottle<input name="n" type="number" min="3" max="200" inputmode="numeric" required></label><button class="pri" style="align-self:end;min-height:50px">Set sip size</button></form>
+  <form class="row" id="cal"><label>Sips it took<input name="n" type="number" min="3" max="200" inputmode="numeric" required></label><button class="pri">Set sip size</button></form>
   <h3>Habits</h3><p>Sessions pause your alerts while they run. One-tap habits log their sips.</p>
-  <div id="ties" style="display:grid;gap:14px"></div>
+  <div id="ties"></div>
   <div class="row"><button data-new="count">Add session</button><button data-new="once">Add one-tap</button></div>
   <h3>Backup</h3><p>Your sips live on this phone. Deleting the app icon deletes them.</p>
   <div class="row"><button id="exp">Copy backup</button><button id="imp">Restore</button></div>
@@ -154,20 +133,22 @@ label input,label select{color:var(--ink)}
 <dialog id="d-push"><div class="sh">
   <div class="hd"><h2>Alerts</h2><button data-close>Done</button></div>
   <p id="pstat" role="status"></p>
-  <div class="box"><h3>Make your alert server</h3><p>iPhones need a small server to send alerts on time. This puts a private one on Cloudflare's free plan. Sign up, then tap through.</p><button id="dep">Deploy to Cloudflare</button></div>
-  <div class="box"><h3>Paste its address</h3><p>It ends in workers.dev.</p><input id="surl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="sips-alerts.you.workers.dev" aria-label="Server address"></div>
-  <div class="box"><h3>Allow notifications</h3><button class="pri" id="onoff"></button><button id="test">Send a test</button></div>
+  <ol>
+    <li><h3>Make your alert server</h3><p>iPhones need a small server to send alerts on time. This puts a private one on Cloudflare's free plan. Sign up, then tap through.</p><button id="dep">Deploy to Cloudflare</button></li>
+    <li><h3>Paste its address</h3><input id="surl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="sips-alerts.you.workers.dev" aria-label="Server address"></li>
+    <li><h3>Allow notifications</h3><button class="pri" id="onoff"></button><button id="test">Send a test</button></li>
+  </ol>
   <p>The server knows your goal, your habits, today's sip count and any running session. It has no name or email.</p>
 </div></dialog>
 
 <dialog id="d-link"><div class="sh">
   <div class="hd"><h2>Gym and study</h2><button data-close>Done</button></div>
-  <p>Sessions start when you start them. Hourly alerts pause until you're done. Turn on alerts first.</p>
-  <div class="box" style="--c:var(--tang)"><h3>Gym</h3><p id="gst" role="status"></p>
-   <p><b>Start: when you open Hevy.</b> In the Shortcuts app: Automation, +, App, Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cue">Copy start link</button>
-   <p><b>Finish: when you save the workout.</b> Sips sees it within 4 minutes and asks if you drank a sip for each set. Needs a Hevy Pro key from hevy.com, Settings, Developer. It's kept on your alert server.</p><p id="hvst" role="status"></p><button id="hvb"></button></div>
-  <div class="box" style="--c:var(--lemon)"><h3>Study</h3><p id="sst" role="status"></p>
-   <p><b>Start and finish: when you do it in your Claude chat.</b> Claude also reminds you to drink as you answer questions. Paste this message in the chat once.</p><button id="cl">Copy message for Claude</button></div>
+  <p>Set these up once. After that, sessions start and end by themselves. Turn on alerts first.</p>
+  <h3>Gym</h3><p id="gst" role="status"></p>
+  <p><b>Starts when you open Hevy.</b> In the Shortcuts app: Automation, +, App, Hevy, Is Opened, Run Immediately. Add “Get Contents of URL” and paste this link.</p><button id="cue">Copy start link</button>
+  <p><b>Ends when you save the workout.</b> Sips sees it within 4 minutes and brings in your set count. Needs a Hevy Pro key from hevy.com, Settings, Developer. It's kept on your alert server.</p><p id="hvst" role="status"></p><button id="hvb"></button>
+  <h3>Study</h3><p id="sst" role="status"></p>
+  <p><b>Starts with your first question in the Claude chat</b> and ends when you stop. Paste this message in the chat once.</p><button id="cl">Copy message for Claude</button>
 </div></dialog>
 
 <dialog id="d-week"><div class="sh">
@@ -183,6 +164,7 @@ label input,label select{color:var(--ink)}
 
 <div id="toast" role="status" popover="manual"><span></span><button>Undo</button></div>
 <script src="worker/src/core.js"></script>
+<script src="rope.js"></script>
 <script>
 (function(){
 "use strict";
@@ -208,52 +190,67 @@ function nSips(ml){return Math.max(1,Math.round(ml/S.cfg.sip))}
 function plural(n,u){return n+" "+u+(n===1?"":"s")}
 
 var tt;function toast(m,undo){var t=$("toast");t.firstChild.textContent=m;t.lastChild.hidden=!undo;if(t.showPopover){try{t.hidePopover()}catch(e){}t.showPopover()} /* above open sheets */t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},undo?5000:3500)}
-function add(n,src,t,quiet){t=t||now();var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:src||"tap"});changed();if(!quiet)toast("+"+C.sips(n),true)}
+function add(n,src,t,quiet){t=t||now();var k=C.key(t);(S.days[k]=S.days[k]||[]).push({t:t,n:n,s:src||"tap"});if(S.run&&S.run.tie===src&&t>S.run.last){S.run.last=t;S.run.sip=1}changed();if(!quiet)toast("+"+C.sips(n),true)}
 function changed(){save();draw();queue(1200)}
 $("toast").lastChild.onclick=function(){var l=S.days[today()];if(l&&l.length){var e=l.pop();if(e.tick&&S.run&&S.run.count)S.run.count--;changed();toast("Removed "+C.sips(e.n))}};
 
 /* ---- home ---- */
-var shown=-1;
-function mine(id){return id==="gym"||id==="study"?id:"d"}
-/* one dot per sip, as big as the space allows */
-function dots(k,d,s,g){var el=$("dots"),n=Math.max(g,d),W=el.clientWidth,H=el.clientHeight,best=0,c=10,x,sz,h="",i=0,fresh=shown>=0?shown:d;if(!W)return;
- for(x=5;x<=40;x++){sz=Math.min(W/x,H/Math.ceil(n/x));if(sz>best){best=sz;c=x}}
- var ch=Math.min(H/Math.ceil(n/c),W/c),w=Math.min(ch*.9,W/c*.9,46);
- el.style.cssText="--w:"+w.toFixed(1)+"px;--h:"+(w*.94).toFixed(1)+"px;grid-template-columns:repeat("+c+",1fr);grid-auto-rows:"+Math.min(ch,52).toFixed(1)+"px";
- evs(k).slice().sort(function(a,b){return a.t-b.t}).forEach(function(e){for(x=0;x<e.n;x++,i++)h+='<i class="d '+mine(e.s)+(i>=fresh?' new" style="--n:'+Math.min(i-fresh,20):"")+'"></i>'});
- for(;i<n;i++)h+='<i class="'+(i<d+s.missed?"m":i<s.due?"o":"")+'"></i>';
- el.innerHTML=h;shown=d;el.setAttribute("aria-label",d+" of "+g+" sips done, "+s.missed+" missed")}
+function flavour(id){return id==="gym"||id==="study"?id:"plain"}
+var night=matchMedia("(prefers-color-scheme: dark)"),still=matchMedia("(prefers-reduced-motion: reduce)"),shown=-1,anim=0;
+function paint(){var F={plain:["#fff","#EAF3F5","#B4CBD3"],gym:["#FF7B5C","#F0492B","#B92D14"],study:["#FFE06A","#FFC61E","#D79300"],now:"#fff"};
+ return Object.assign(F,night.matches?{shadow:"rgba(0,12,18,.2)",cable:"rgba(233,250,252,.35)",missed:"rgba(233,250,252,.7)",under:"rgba(0,16,24,.36)"}:{shadow:"rgba(4,52,74,.1)",cable:"rgba(6,40,58,.45)",missed:"#06283A",under:"rgba(6,70,96,.2)"})}
+/* draw the rope, letting new floats surface */
+function rope(box,n,kind,from){var cv=box.firstChild,w=box.clientWidth,h=box.clientHeight,b=Math.max(18,Math.min(30,h*.085)),t0=performance.now(),me=++anim,G;if(!w||!h)return null;
+ (function frame(t){var p=from===undefined||still.matches?1:Math.max(0,Math.min(1,(t-t0)/1100));if(me!==anim)return;
+  G=Rope.draw(cv,w,h,{n:n,kind:kind,b:b,col:paint(),from:from,p:p});if(p<1)requestAnimationFrame(frame)})(t0);
+ return Object.assign(G,{b:b})}
 function had(id,from){return evs(today()).filter(function(v){return v.s===id&&v.t>=from-6e5}).reduce(function(a,v){return a+v.n},0)}
+function owed(){var r=S.run,t=r&&tie(r.tie);return t?Math.max(0,C.tieSips(t,r.count)-had(t.id,r.start)):0}
+function text(id,a,b){var e=$(id);e.hidden=!a;e.firstChild.textContent=a;e.lastChild.textContent=b}
+function put(el,h){el.hidden=!h;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+/* one thing to do at a time: the headline says it, the big button does it */
 function draw(){
- var k=today(),d=total(k),s=C.status(S.cfg,k,d,now()),g=s.goal,r=S.run,t=r&&tie(r.tie),b=$("tiebox"),h="";
- if(r&&(!t||C.key(r.start)!==k)){S.run=r=t=null;save()}
- document.documentElement.dataset.f=t?mine(t.id):"";
- $("say").textContent=t?t.name:d>=g?"All done":!s.started?"Starts "+C.hm(s.next.t):s.ask?"Take "+C.sips(s.ask):"On pace";
- $("sub").textContent=d+" of "+g+" done"+(!t&&d<g&&s.started&&!s.ask&&s.next?". Next at "+C.hm(s.next.t):"");
- $("miss").hidden=!s.missed;$("miss").textContent=s.missed+" missed";
- $("glass").lastChild.textContent=C.sips(nSips(S.cfg.glass));$("bottle").lastChild.textContent=C.sips(nSips(S.cfg.bottle));
- if(t){var auto=S.auto[t.id],owed=Math.max(0,C.tieSips(t,r.count)-had(t.id,r.start)),R=rule(t);
-  h='<div class="run"><div><h2>'+(r.count&&owed?"Take "+C.sips(owed):R[0].toUpperCase()+R.slice(1))+"</h2><p>"+(r.count?esc(plural(r.count,t.unit))+" since ":"Since ")+C.hm(r.start)+(S.srv.on&&!r.count?". Alerts are paused.":"")+'</p></div><button data-end>'+(fresh()?"Cancel":"Finish")+"</button>"+
-  (auto?"":'<button class="tick" data-tick>'+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button>")+"</div>"}
- else{var cs=S.cfg.ties.filter(function(x){return x.type==="count"&&!S.auto[x.id]}),os=S.cfg.ties.filter(function(x){return x.type==="once"});
-  if(cs.length+os.length)h='<div class="once">'+cs.map(function(x){return'<button data-run="'+esc(x.id)+'">Start '+esc(x.name)+"</button>"}).join("")+
-   os.map(function(x){return'<button data-once="'+esc(x.id)+'">'+esc(x.name)+"<b>+"+x.sips+"</b></button>"}).join("")+"</div>"}
- b.hidden=!h;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}
- note();dots(k,d,s,g);
+ if(C.expire(S,now()))save();
+ var k=today(),d=total(k),s=C.status(S.cfg,k,d,now()),g=s.goal,r=S.run,t=r&&tie(r.tie),o=S.offers[0],ow=owed(),R,say,big,h="";
+ if(r&&!t){S.run=r=null;save()}
+ document.documentElement.dataset.f=t?flavour(t.id):"";
+ big=o?o.n:t?ow:d<g?s.ask:0;
+ if(o)say="Drank "+C.sips(o.n)+"?";
+ else if(t&&!ow){R=C.rule(t);say=R[0].toUpperCase()+R.slice(1)}
+ else say=big?"Take "+C.sips(big):d>=g?"Done for today":s.started?"On pace":"First sips at "+C.hm(s.next.t);
+ $("say").textContent=say;$("say").className=say.length>15?"long":"";
+ $("main").textContent=o?"Yes, add "+C.sips(o.n):big>1?"Drank "+C.sips(big):"Sip";$("main").dataset.n=Math.max(1,big);
+ if(o)h="<div>"+esc(o.text)+'</div><button id="no">No</button>';
+ else if(t)h="<div><b>"+esc(t.name)+" since "+C.hm(r.start)+"</b><span>"+(r.count?esc(plural(r.count,t.unit)):S.srv.on?"Alerts are paused":rule(t))+"</span></div>"+(auto(t)?"":'<button data-tick>'+esc(t.unit[0].toUpperCase()+t.unit.slice(1))+" done</button>")+'<button data-end>End</button>';
+ else h=note();
+ put($("info"),h);
+ h="";if(!o){if(big>1)h+='<button data-add="1">1 sip</button>';
+  h+=["glass","bottle"].map(function(x){return'<button id="'+x+'">'+(x==="glass"?"Glass":"Bottle")+"<b>"+nSips(S.cfg[x])+"</b></button>"}).join("");
+  S.cfg.ties.forEach(function(x){if(x.type==="once")h+='<button data-once="'+esc(x.id)+'">'+esc(x.name)+"<b>"+x.sips+"</b></button>";else if(!t&&!auto(x))h+='<button data-run="'+esc(x.id)+'">Start '+esc(x.name)+"</button>"})}
+ put($("logs"),h);
+ /* the rope */
+ var K=[],n=Math.max(g,d),el=$("rope"),fr=shown>=0&&d>shown&&shown;
+ evs(k).slice().sort(function(a,b){return a.t-b.t}).forEach(function(e){for(var i=0;i<e.n;i++)K.push(flavour(e.s))});
+ while(K.length<n)K.push(K.length<d+s.missed?"missed":K.length<s.due?"now":"");
+ var sig=[K.join(),el.clientWidth,el.clientHeight,night.matches].join();
+ if(sig!==el.dataset.sig&&!$("d-first").open){var G=rope(el,n,function(i){return K[i]},fr===false?undefined:fr);
+  if(G){el.dataset.sig=sig;shown=d;$("b1").style.cssText="left:"+(G.left+G.b/2+18)+"px;top:"+(G.y[0]+G.y[1])/2+"px";$("b2").style.cssText="left:20px;top:"+(G.y[1]+G.y[2])/2+"px"}}
+ text("b1",String(d),"of "+g+" done");
+ if(s.missed)text("b2",String(s.missed),"missed");else if(t&&d<g)text("b2",String(g-d),"to go");else if(d<g&&s.next&&s.started)text("b2",C.hm(s.next.t),"next sips");else text("b2","","");
+ ["plain","gym","study","missed","now"].forEach(function(x){el.dataset[x]=K.filter(function(y){return y===x}).length});
+ el.firstChild.setAttribute("aria-label",d+" of "+g+" sips done, "+s.missed+" missed, "+(s.due>d?s.due-d:0)+" due by now");
  if(navigator.setAppBadge&&S.srv.on)(s.missed?navigator.setAppBadge(s.missed):navigator.clearAppBadge()).catch(function(){});
 }
-/* opened Hevy just to look? Nothing done yet and only minutes in, so it can be cancelled */
-function fresh(){var r=S.run;return!!r&&!r.count&&now()-r.start<9e5&&!had(r.tie,r.start+6e5)}
+/* gym and study start by themselves. Sessions you add yourself have a start button. */
+function auto(t){return t.id==="gym"||t.id==="study"}
 function rule(t){return esc(C.rule(t))}
 var ios=/iPhone|iPad/.test(navigator.userAgent),alone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
-function note(){var n=$("note"),b=$("noteb"),t=$("notet");
- if(ios&&!alone){n.hidden=false;t.textContent="Tap Share, then Add to Home Screen. The icon keeps its own data.";b.hidden=true;return}
- var o=S.offers[0];$("notex").hidden=!o;b.hidden=false;
- if(o){n.hidden=false;delete b.dataset.open;b.dataset.offer="1";t.textContent=(o.text+" Drank "+C.sips(o.n)+"?").trim();b.textContent="Add";return}
- delete b.dataset.offer;b.dataset.open="push";
- if(S.srv.err){n.hidden=false;t.textContent=S.srv.err;b.textContent="Alerts"}
- else if(!S.srv.on){n.hidden=false;t.textContent="Alerts are off";b.textContent="Set up"}
- else n.hidden=true}
+function note(){var row=function(t,b,o){return"<div>"+esc(t)+"</div>"+(b?'<button data-open="'+o+'">'+b+"</button>":"")};
+ if(ios&&!alone)return row("Tap Share, then Add to Home Screen. The icon keeps its own data.");
+ if(S.srv.err)return row(S.srv.err,"Alerts","push");
+ if(!S.srv.on)return row("Alerts are off","Set up","push");
+ var m=["gym","study"].filter(function(i){return tie(i)&&!S.auto[i]});
+ return m.length&&!S.hush?'<div>'+(m.length>1?"Gym and study aren't":tie(m[0]).name+" isn't")+' connected</div><button data-open="link">Connect</button>':""}
 
 /* ---- alerts: the phone tells the server what's true, the server sends on time ---- */
 var qt,busy=false,again=false;
@@ -275,11 +272,11 @@ function heard(s){var g=tie(s.tie),ch;if(!g)return false;if(s.verb!=="done")S.au
  ch=C.applySignal(S,s);
  if(s.verb==="done"&&C.key(s.t)===today()){var hd=had(s.tie,s.start),n=C.tieSips(g,s.n)-hd;if(n>0)S.offers.push({n:n,s:s.tie,t:s.t,text:plural(s.n,g.unit)+" in Hevy"+(hd?", "+C.sips(hd)+" logged.":".")});ch=true}
  return ch}
-function stop(t){if(S.run)S.ended[S.run.tie]=t||now();S.run=null}
+function stop(t){var r=S.run;if(r&&(r.count||r.sip||r.opens!==1))S.ended[r.tie]=t||now();S.run=null}
 function pstat(){var V=S.srv,n=V.next;
  $("surl").value=V.url;$("onoff").textContent=V.on?"Turn alerts off":"Turn alerts on";$("test").hidden=!V.on;
  $("pstat").textContent=V.err||(!V.on?"Alerts are off.":n?"On. Next: "+n.title+", "+(C.key(n.t)===today()?"":new Date(n.t).toLocaleDateString("en",{weekday:"short"})+" ")+C.hm(n.t)+".":"On.");
- $("pushbtn").textContent=V.on?"Alerts are on":"Set up alerts"}
+ $("navp").textContent=V.on?"On":"Off"}
 $("surl").onchange=function(){var x=this.value.trim().replace(/\/+$/,"");if(x&&!/^https?:/.test(x))x="https://"+x;try{x=x?new URL(x).origin:""}catch(e){toast("That isn't a web address.");return}S.srv.url=x;S.srv.err="";save();pstat()};
 $("onoff").onclick=function(){var V=S.srv;
  if(V.on){V.on=false;call({sub:null}).catch(function(){V.on=true;toast("Couldn't reach the server, so alerts are still on.")}).then(function(){save();draw();pstat()});return}
@@ -295,18 +292,15 @@ $("onoff").onclick=function(){var V=S.srv;
 $("test").onclick=function(){call({test:true}).then(function(j){toast(j.test>=200&&j.test<300?"Test sent":"The test failed ("+j.test+").")},function(){toast("Couldn't reach your alert server.")})};
 $("dep").onclick=function(){open("https://deploy.workers.cloudflare.com/?url=https://github.com/bornsick/bornsick.github.io/tree/main/sips/worker")};
 function copy(x,m){(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast(m)},function(){prompt("Copy this:",x)})}
-/* tapping an alert opens Sips with the sips it asked for */
-function ask(n){n=parseInt(n,10);if(!(n>0&&n<=100))return;S.offers=S.offers.filter(function(o){return o.t});S.offers.unshift({n:n,s:"alert",t:0,text:""});save();draw()}
-if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.ask)ask(e.data.ask)});
 /* ---- connections ---- */
 function sigUrl(p){return S.srv.url+"/s/"+S.srv.sig+"/"+p}
 function claudeMsg(){var s=tie("study")||{per:2,sips:1};return[
 "Connect my study time to Sips, my water app. Save this in the project's memory and do it from now on without asking. These links are private, so don't share them.","",
-"1. When I start studying or answering questions with you, run once:",
+"1. As soon as I ask or answer the first study question of a session, run this once. Don't wait for me to say I'm starting:",
 "curl -X POST "+sigUrl("start/study"),"",
 "2. After every "+s.per*5+" questions I answer, remind me to drink:",
 "curl -X POST '"+sigUrl("nudge/study?n="+s.per*5)+"'","",
-"3. When I stop, run:","curl -X POST "+sigUrl("stop/study"),"",
+"3. When I say I'm done, take a break or change subject, run:","curl -X POST "+sigUrl("stop/study"),"",
 "If "+new URL(S.srv.url).host+" is blocked, tell me to allow it in this environment's network settings."].join("\n")}
 function lstat(){var ago=function(id,el,wait){var t=S.auto[id];$(el).textContent=S.run&&S.run.tie===id?"Running since "+C.hm(S.run.start)+".":t?"Connected. Last heard "+(C.key(t)===today()?"today at ":new Date(t).toLocaleDateString("en",{weekday:"long"})+" at ")+C.hm(t)+".":wait};
  ago("gym","gst","Not connected yet.");ago("study","sst","Not connected yet.");
@@ -322,8 +316,8 @@ $("cl").onclick=function(){if(!S.srv.on)toast("Turn on alerts first.");else copy
 function open_(n){document.querySelectorAll("dialog[open]").forEach(function(d){d.close()});if(n==="set")fillSet();if(n==="push")pstat();if(n==="link")lstat();if(n==="week")fillWeek();$("d-"+n).showModal()}
 function fill(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){if(f.elements[k])f.elements[k].value=S.cfg[k]})}
 function read(f){["goal","wake","sleep","every","glass","bottle"].forEach(function(k){var e=f.elements[k];if(e&&e.value&&e.checkValidity())S.cfg[k]=k==="wake"||k==="sleep"?e.value:+e.value})}
-function sipt(){$("sipt").textContent="One sip counts as "+S.cfg.sip+" ml. To measure yours, empty your "+S.cfg.bottle+" ml bottle and count."}
-function fillSet(){fill($("cfg"));pstat();sipt();
+function sipt(){$("sipt").textContent="One sip counts as "+S.cfg.sip+" ml. To measure yours, empty your "+S.cfg.bottle+" ml bottle and count the sips."}
+function fillSet(){fill($("cfg"));pstat();$("navl").textContent=S.auto.gym&&S.auto.study?"Connected":"Not connected";sipt();
  $("ties").innerHTML=S.cfg.ties.map(function(t,i){var f=function(k,l,x){return'<input data-t="'+i+'" data-k="'+k+'" aria-label="'+l+'" value="'+esc(t[k])+'" '+(x||'type="number" min="1" max="99" inputmode="numeric"')+">"};
   return'<div class="te"><div class="row">'+f("name","Habit name",'maxlength="24"')+'<button class="x" data-del="'+i+'">Remove</button></div>'+(t.type==="count"?
   '<div class="ln"><span>Every</span>'+f("per","How many")+f("unit","Unit",'maxlength="16"')+"<span>take</span>"+f("sips","Sips")+"<span>sips</span></div>":'<div class="ln o"><span>Take</span>'+f("sips","Sips")+"<span>sips</span></div>")+"</div>"}).join("")}
@@ -333,22 +327,23 @@ $("ties").oninput=function(e){var i=e.target,t=S.cfg.ties[i.dataset.t],k=i.datas
 $("exp").onclick=function(){copy(JSON.stringify(S),"Backup copied. Paste it into Notes.")};
 $("imp").onclick=function(){var x=prompt("Paste your backup. It replaces what's on this phone.");if(!x)return;var o;try{o=JSON.parse(x)}catch(e){}
  if(!o||o.v!==1||!o.cfg||!Array.isArray(o.cfg.ties)||!o.days){toast("That isn't a Sips backup. Nothing changed.");return}S=load(x);changed();fillSet();toast("Backup restored")};
-function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="",fl=["d","study","gym"];
- for(var i=6;i>=0;i--){var k=C.addDays(today(),-i),d=total(k);if(d>=g)hit++;var by={d:0,gym:0,study:0};evs(k).forEach(function(e){src[e.s]=(src[e.s]||0)+e.n;by[mine(e.s)]+=e.n});
+function fillWeek(){var g=C.goalSips(S.cfg),hit=0,src={},h="",fl=["plain","study","gym"];
+ for(var i=6;i>=0;i--){var k=C.addDays(today(),-i),d=total(k);if(d>=g)hit++;var by={plain:0,gym:0,study:0};evs(k).forEach(function(e){src[e.s]=(src[e.s]||0)+e.n;by[flavour(e.s)]+=e.n});
   h+='<div><div class="c">'+fl.map(function(f){return'<i class="'+f+'" style="height:'+by[f]/Math.max(g,d)*100+'%"></i>'}).join("")+'</div><b>'+d+"</b>"+new Date(k+"T12:00").toLocaleDateString("en",{weekday:"short"})+"</div>"}
  $("wk").innerHTML=h;$("wks").textContent="Goal reached on "+hit+" of 7 days. A full bar is "+g+" sips.";
- var ks=Object.keys(src).sort(function(a,b){return src[b]-src[a]}),mx=src[ks[0]]||1,nm={tap:"Sip button",glass:"Glass",bottle:"Bottle",alert:"Alerts"};
- $("srcs").innerHTML=ks.map(function(s){return'<div class="src"><span>'+esc(nm[s]||(tie(s)||{}).name||"Removed habit")+'</span><div><i class="'+mine(s)+'" style="width:'+src[s]/mx*100+'%"></i></div><span>'+src[s]+"</span></div>"}).join("")||"<p>Log a sip and it shows up here.</p>"}
+ var ks=Object.keys(src).sort(function(a,b){return src[b]-src[a]}),mx=src[ks[0]]||1,nm={tap:"Sips",glass:"Glass",bottle:"Bottle"};
+ $("srcs").innerHTML=ks.map(function(s){return'<div class="src"><span>'+esc(nm[s]||(tie(s)||{}).name||"Removed habit")+'</span><div><i class="'+flavour(s)+'" style="width:'+src[s]/mx*100+'%"></i></div><span>'+src[s]+"</span></div>"}).join("")||"<p>Log a sip and it shows up here.</p>"}
 function endCalc(){var t=tie(S.run.tie),n=Math.max(0,+$("end").elements.n.value||0),x=Math.max(0,C.tieSips(t,n)-C.tieSips(t,S.run.count));$("endb").textContent=x?"Finish and add "+C.sips(x):"Finish";return{n:n,x:x}}
 $("end").oninput=endCalc;
 $("end").onsubmit=function(){var r=endCalc(),id=S.run.tie,nm=tie(id).name;stop();if(r.x)add(r.x,id);else changed();if(!r.x)toast(nm+" finished")};
-$("first").onsubmit=function(){read(this);S.ready=true;S.cfg.from=now();changed()};
+$("first").onsubmit=function(){read(this);S.ready=true;S.cfg.from=now();setTimeout(changed)};
 $("d-first").oncancel=function(e){e.preventDefault()};
 
 document.addEventListener("click",function(e){
  if(e.target.tagName==="DIALOG"&&e.target.id!=="d-first"){e.target.close();return}
  var b=e.target.closest("button");if(!b)return;var d=b.dataset,t;
- if(d.offer||b.id==="notex"){var of=S.offers.shift();if(of&&d.offer)add(of.n,of.s==="alert"&&S.run?S.run.tie:of.s,of.t||now());else{save();draw()}return}
+ if(b.id==="no"){S.offers.shift();save();draw();return}
+ if(b.id==="main"){var of=S.offers.shift();if(of)add(of.n,of.s,of.t);else add(+d.n,S.run?S.run.tie:"tap");return}
  if(d.open)open_(d.open);
  else if("close"in d)b.closest("dialog").close();
  else if(d.add)add(+d.add,S.run?S.run.tie:"tap");
@@ -356,20 +351,18 @@ document.addEventListener("click",function(e){
  else if(d.once)add(tie(d.once).sips,d.once);
  else if(d.run){S.run={tie:d.run,count:0,start:now(),last:now()};changed()}
  else if("tick"in d){t=tie(S.run.tie);S.run.count++;S.run.last=now();var x=C.tieSips(t,S.run.count)-C.tieSips(t,S.run.count-1);if(x){add(x,t.id);evs(today()).slice(-1)[0].tick=1;save()}else changed()}
- else if("end"in d&&fresh()){S.run=null;changed();toast("Cancelled")}
- else if("end"in d&&S.auto[S.run.tie]){var fn=tie(S.run.tie).name;stop();changed();toast(fn+" finished")}
+ else if("end"in d&&auto(tie(S.run.tie))){var fn=tie(S.run.tie).name;stop();changed();toast(fn+" finished")}
  else if("end"in d){t=tie(S.run.tie);$("endh").textContent="How many "+t.unit+"s in total?";$("endp").textContent="Didn't tap each one? Put the real number, if you drank along the way.";$("end").elements.n.value=S.run.count;open_("end");endCalc()}
  else if(d.st){var n=$("end").elements.n;n.value=Math.max(0,(+n.value||0)+ +d.st);endCalc()}
  else if(d.del){var g=S.cfg.ties[d.del];if(confirm("Remove "+g.name+"?")){if(S.run&&S.run.tie===g.id)S.run=null;S.cfg.ties.splice(d.del,1);changed();fillSet()}}
  else if(d.new){S.cfg.ties.push(d.new==="count"?{id:rid(6),type:"count",name:"New session",unit:"round",per:1,sips:1,quiet:60}:{id:rid(6),type:"once",name:"New habit",sips:3});changed();fillSet()}
 });
 $("d-set").addEventListener("close",function(){queue(300)});
-var qa=new URLSearchParams(location.search).get("ask");if(qa){history.replaceState(null,"","./");ask(qa)}
 document.addEventListener("visibilitychange",function(){if(document.hidden){if(linked())sync()}else{draw();queue(300)}});
-addEventListener("online",function(){queue(300)});addEventListener("resize",draw);document.fonts&&document.fonts.ready.then(draw);
+addEventListener("online",function(){queue(300)});addEventListener("resize",draw);document.fonts&&document.fonts.ready.then(draw);night.addEventListener("change",draw);
 setInterval(draw,30000);
 save();draw();queue(300);
-if(!S.ready){fill($("first"));$("d-first").showModal()}
+if(!S.ready){fill($("first"));$("d-first").showModal();rope($("rope0"),40,function(i){return i<26?i>8&&i<15?"study":i>18?"gym":"plain":""},0)}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 })();

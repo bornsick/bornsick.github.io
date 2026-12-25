@@ -11,13 +11,15 @@
    Bump CACHE on a deploy that removes or renames files, so the old entries are
    dropped on activate. Plain content edits do not need a bump. */
 
-var CACHE = "sips-v3";
+var CACHE = "sips-v4";
 var NET_TIMEOUT_MS = 2500;
 
 var CORE = [
   "./",
   "./index.html",
   "./worker/src/core.js",
+  "./rope.js",
+  "./water.webp",
   "./manifest.webmanifest",
   "./icon-180.png",
   "./icon-192.png",
@@ -104,16 +106,13 @@ self.addEventListener("push", function (e) {
   try { d = e.data.json(); } catch (err) {}
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.title || "Time for water", { body: d.body || "", tag: d.tag || "sips", renotify: true,
-      icon: "icon-192.png", badge: "icon-192.png", data: { ask: d.ask || 0 } }),
+      icon: "icon-192.png", badge: "icon-192.png" }),
     self.navigator.setAppBadge && d.missed ? self.navigator.setAppBadge(d.missed).catch(function () {}) : null
   ]));
 });
 self.addEventListener("notificationclick", function (e) {
-  var n = e.notification.data && e.notification.data.ask;
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) {
-    if (!l.length) return self.clients.openWindow("./" + (n ? "?ask=" + n : ""));
-    if (n) l[0].postMessage({ ask: n });
-    return l[0].focus();
+    return l.length ? l[0].focus() : self.clients.openWindow("./");
   }));
 });

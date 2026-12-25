@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1F3DF5",
-  "theme_color": "#1F3DF5",
+  "background_color": "#49C0D6",
+  "theme_color": "#49C0D6",
   "categories": ["health"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -35,7 +35,7 @@ ok("ties: 2 questions per sip", function () { assert.equal(C.tieSips({ per: 2, s
 ok("setup day starts now, nothing missed, smaller goal", function () {
   var c = Object.assign({}, cfg, { from: T("15:30") }), s = C.status(c, K, 0, T("15:30"));
   assert.equal(s.missed, 0); assert(s.ask > 0 && s.goal < 45); assert.equal(C.status(c, C.addDays(K, 1), 0, T("15:30") + 864e5).goal, 75); });
-var ties = [{ id: "gym", type: "count", name: "Gym", unit: "set", per: 1, sips: 1 }, { id: "study", type: "count", name: "Study", unit: "question", per: 2, sips: 1 }];
+var ties = [{ id: "gym", type: "count", name: "Gym", unit: "set", per: 1, sips: 1, quiet: 90 }, { id: "study", type: "count", name: "Study", unit: "question", per: 2, sips: 1, quiet: 60 }];
 ok("server clock: same answers with the phone's offset", function () {
   var ph = C.at(K, 990), o = -new Date(ph).getTimezoneOffset(); C.zone(o);
   assert.equal(C.at(K, 990), ph); C.zone(-180);
@@ -56,5 +56,15 @@ ok("switching from study to gym moves the session", function () {
   assert.equal(S.run.tie, "gym"); assert(!C.applySignal(S, { verb: "stop", tie: "study", t: t0 + 6 * m })); assert.equal(S.run.tie, "gym"); });
 ok("a finish that arrives late can't close a newer session", function () {
   var S = S0(); C.applySignal(S, { verb: "start", tie: "gym", t: t0 }); assert(!C.applySignal(S, { verb: "done", tie: "gym", n: 9, t: t0 - 90 * m })); assert(S.run); });
+ok("just looking at Hevy ends by itself, a real workout doesn't", function () {
+  var S = S0(); C.applySignal(S, { verb: "start", tie: "gym", t: t0 }); assert.equal(C.quiet(S), t0 + 30 * m);
+  assert(!C.expire(S, t0 + 29 * m)); assert(C.expire(S, t0 + 30 * m)); assert.equal(S.run, null);
+  assert(C.applySignal(S, { verb: "start", tie: "gym", t: t0 + 40 * m })); /* and doesn't block the real one */
+  C.applySignal(S, { verb: "start", tie: "gym", t: t0 + 45 * m }); assert.equal(C.quiet(S), t0 + 135 * m); assert(!C.expire(S, t0 + 90 * m)); });
+ok("sips during a session keep it alive", function () { var S = S0(); C.applySignal(S, { verb: "start", tie: "gym", t: t0 }); S.run.sip = 1; S.run.last = t0 + 10 * m; assert.equal(C.quiet(S), t0 + 100 * m); });
+ok("many Hevy opens arriving as one signal keep the real start", function () { var S = S0();
+  C.applySignal(S, { verb: "start", tie: "gym", t: t0 + 20 * m, from: t0, k: 4 }); assert.equal(S.run.start, t0); assert.equal(C.quiet(S), t0 + 110 * m); });
+ok("study goes quiet for an hour after the last question", function () { var S = S0(); C.applySignal(S, { verb: "start", tie: "study", t: t0 }); C.applySignal(S, { verb: "touch", tie: "study", n: 10, t: t0 + 50 * m });
+  assert(!C.expire(S, t0 + 109 * m)); assert(C.expire(S, t0 + 110 * m)); });
 ok("unknown habits are ignored", function () { assert(!C.applySignal(S0(), { verb: "start", tie: "nope", t: t0 })); });
 console.log("ALL PASS " + n);

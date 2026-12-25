@@ -124,14 +124,29 @@
     /* Hevy gets opened again to look at the workout you just finished. That isn't a new one. */
     if (s.verb === "start" && s.tie === "gym" && s.t < (S.ended.gym || 0) + 60 * MIN) return false;
     if (mine && s.t < r.start) return false;
-    if (mine && s.t - r.last < 180 * MIN) { r.last = Math.max(r.last, s.t); r.count += s.n || 0; return true; }
-    S.run = { tie: s.tie, count: s.n || 0, start: s.t, last: s.t }; return true;
+    expire(S, s.t); r = S.run; mine = r && r.tie === s.tie;
+    var opens = s.verb === "start" ? s.k || 1 : 0;
+    if (mine) { r.last = Math.max(r.last, s.t); r.count += s.n || 0; r.opens = (r.opens || 0) + opens; return true; }
+    S.run = { tie: s.tie, count: s.n || 0, start: s.from || s.t, last: s.t, opens: opens }; return true;
+  }
+
+  /* Until when a running session keeps the hourly alerts quiet.
+     Hevy opened once and nothing since is probably just a look, so that only counts for 30 minutes. */
+  function quiet(S) {
+    var r = S.run, t = r && S.cfg.ties.filter(function (x) { return x.id === r.tie; })[0];
+    if (!t) return 0;
+    return r.last + (r.tie === "gym" && r.opens === 1 && !r.count && !r.sip ? 30 : t.quiet || 60) * MIN;
+  }
+  /* Sessions also end by themselves. Returns true if one just did. */
+  function expire(S, now) {
+    if (!S.run || now < quiet(S)) return false;
+    S.run = null; return true;
   }
 
   /* count sets or questions -> sips owed by the tie's rule */
   function tieSips(tie, count) { return Math.floor(count / tie.per) * tie.sips; }
 
   var api = { mins: mins, hm: hm, key: key, addDays: addDays, at: at, goalSips: goalSips, slots: slots,
-    capFor: capFor, askAt: askAt, status: status, upcoming: upcoming, applySignal: applySignal, zone: zone, tieSips: tieSips, sips: sips, rule: rule };
+    capFor: capFor, askAt: askAt, status: status, upcoming: upcoming, applySignal: applySignal, quiet: quiet, expire: expire, zone: zone, tieSips: tieSips, sips: sips, rule: rule };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(this);

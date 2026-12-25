@@ -74,9 +74,11 @@ export class Sips extends DurableObject {
       if (s) await this.push({ title: "Take " + C.sips(s), body: n + " " + t.unit + "s in. " + C.rule(t) + ".", ask: s, tag: "nudge" });
     } else if (verb === "start" || verb === "stop") {
       const t = tie(id); if (!t) return out({ error: "unknown habit" }, 400);
-      const fresh = verb === "start" && !(S.run && S.run.tie === id && now - S.run.last < 3 * 36e5);
+      C.expire(S, now);
+      const fresh = verb === "start" && !(S.run && S.run.tie === id);
+      if (verb === "start" && id === "gym") d.gymAt = now;
       if (this.apply(this.add({ verb, tie: id, t: now })) && fresh)
-        await this.push({ title: t.name + " time", body: C.sips(t.sips) + " after every " + (t.per > 1 ? t.per + " " + t.unit + "s" : t.unit) + ". Alerts are paused." + (id === "gym" ? " Just looking? Open Sips and cancel." : ""), tag: "cue" });
+        await this.push({ title: t.name + " time", body: C.sips(t.sips) + " after every " + (t.per > 1 ? t.per + " " + t.unit + "s" : t.unit) + ". Alerts are paused.", tag: "cue" });
     } else return out({ error: "unknown signal" }, 400);
     await this.next();
     return out({ result: "ok", session: S.run ? S.run.tie : null });
@@ -84,9 +86,10 @@ export class Sips extends DurableObject {
 
   add(s) {
     const q = this.d.signals, l = q[q.length - 1];
-    s.id = ++this.d.n;
-    if (l && l.verb === "start" && s.verb === "start" && l.tie === s.tie) q.pop(); /* opening Hevy 20 times is one signal */
-    q.push(s); if (q.length > 100) q.shift();
+    const e = { ...s, id: ++this.d.n };
+    /* opening Hevy 20 times in one workout is one signal: when it began, when last, how often */
+    if (l && l.verb === "start" && s.verb === "start" && l.tie === s.tie && s.t - l.t < 90 * 60000) { q.pop(); e.from = l.from || l.t; e.k = (l.k || 1) + 1; }
+    q.push(e); if (q.length > 100) q.shift();
     return s;
   }
   apply(s) { return C.applySignal(this.d.state, s); }
@@ -109,7 +112,7 @@ export class Sips extends DurableObject {
       d.seen = [...d.seen, w.id].slice(-40);
       const n = (w.exercises || []).reduce((a, x) => a + (x.sets || []).length, 0), g = S.cfg.ties.find(x => x.id === "gym");
       if (!n || !g) continue;
-      this.apply(this.add({ verb: "done", tie: "gym", n, t, start }));
+      this.apply(this.add({ verb: "done", tie: "gym", n, t, start })); if (t > (d.gymAt || 0)) d.gymAt = 0;
       if (S.on && now - t < 36e5) await this.push({ title: "Workout done, " + n + " sets", body: "That's " + C.sips(C.tieSips(g, n)) + " in total. Open Sips to log what you drank.", tag: "cue" });
     }
   }
@@ -119,9 +122,10 @@ export class Sips extends DurableObject {
     const d = this.d, S = d.state; d.next = null; d.poll = 0;
     if (S) {
       C.zone(S.offset);
-      const now = Math.max(Date.now(), after), k = C.key(now), r = S.run, t = r && S.cfg.ties.find(x => x.id === r.tie);
-      if (d.sub && S.on) d.next = C.upcoming(S.cfg, k, S.day === k ? S.done : 0, now, t ? r.last + t.quiet * 60000 : 0, S.at)[0] || null;
-      if (d.hevy && r && r.tie === "gym" && now - r.last < 3 * 36e5) d.poll = Math.max(now + 1000, (d.polled || 0) + this.poll);
+      const now = Math.max(Date.now(), after), k = C.key(now); C.expire(S, now);
+      if (d.sub && S.on) d.next = C.upcoming(S.cfg, k, S.day === k ? S.done : 0, now, C.quiet(S), S.at)[0] || null;
+      /* keep looking for the saved workout even if the session went quiet */
+      if (d.hevy && d.gymAt && now - d.gymAt < 3 * 36e5) d.poll = Math.max(now + 1000, (d.polled || 0) + this.poll);
     }
     await this.save();
     const wake = Math.min(d.next ? d.next.t : Infinity, d.poll || Infinity);
